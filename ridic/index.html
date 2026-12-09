@@ -78,6 +78,8 @@
     #printContract td { padding: 2.2mm 3mm; border-bottom: 1px solid #bbb; vertical-align: top; }
     #printContract td.label { width: 38%; font-weight: bold; }
     #printContract .print-note { margin-bottom: 14mm; }
+    #printContract .print-article-title { font-size: 13pt; margin: 6mm 0 2mm; }
+    #printContract .print-article { font-size: 11pt; line-height: 1.45; margin: 0 0 3mm; text-align: justify; }
     #printContract .signatures { display: flex; justify-content: space-between; gap: 20mm; margin-top: 16mm; }
     #printContract .signature { flex: 1; border-top: 1px solid #000; padding-top: 2mm; text-align: center; }
   }
@@ -483,6 +485,7 @@
         "Trasa: " + from + " – " + to + "\n" +
         "Datum a čas: " + whenText + "\n" +
         "Konečná cena: " + price + " Kč\n" +
+        "Smlouva dle § 2550 obč. zák. a § 21 zák. č. 111/1994 Sb.\n" +
         "Telefon řidiče: 774 419 608";
       window.location.href = "sms:" + phone + "?&body=" + encodeURIComponent(text);
       loadContracts();
@@ -546,10 +549,43 @@
       table.appendChild(tr);
     });
     printContractEl.appendChild(table);
-    var note = document.createElement("p");
-    note.className = "print-note";
-    note.textContent = "Konečná cena byla zákazníkovi sdělena před zahájením přepravy. Dopravce není plátcem DPH.";
-    printContractEl.appendChild(note);
+    var articles = [
+      ["1. Smluvní strany",
+       "Dopravce: David Deus, Partners Taxi, IČO 72663162, Karlova 2697, 40747 Varnsdorf, tel. 774 419 608, e-mail doprava@partners-taxi.cz. " +
+       "Objednatel / cestující: " + (c.client_name || "—") + ", telefon " + (c.client_phone || "—") +
+       (c.client_email ? ", e-mail " + c.client_email : "") + "."],
+      ["2. Předmět smlouvy",
+       "Předmětem smlouvy je přeprava osob podle § 2550 zákona č. 89/2012 Sb., občanský zákoník. " +
+       "Přeprava je poskytována jako taxislužba podle § 21 odst. 5 a 6 zákona č. 111/1994 Sb., o silniční dopravě, " +
+       "tedy na základě písemné smlouvy, resp. elektronické objednávky, bez použití taxametru."],
+      ["3. Trasa a vozidlo",
+       "Trasa: " + (c.from || "—") + " – " + (c.to || "—") + ". Datum a čas jízdy: " + (formatRideDateTime(c) || "—") +
+       ". Vozidlo SPZ " + (c.plate || "7AL 7677") + ", řidič David Deus."],
+      ["4. Cena",
+       "Konečná cena přepravy činí " + (c.price !== undefined && c.price !== null && c.price !== "" ? c.price + " Kč" : "—") +
+       " a byla cestujícímu sdělena před zahájením přepravy. Cena je splatná po ukončení přepravy hotově, QR platbou nebo kartou dle dohody. " +
+       "Dopravce není plátcem DPH. Změna trasy je možná jen po dohodě s dopravcem a s novou cenou sdělenou předem."],
+      ["5. Práva a povinnosti",
+       "Dopravce zajistí bezpečnost a pohodlí cestujícího (§ 2551 občanského zákoníku). Cestující je povinen zaplatit jízdné (§ 2550 občanského zákoníku). " +
+       "Zavazadla se přepravují podle § 2552 občanského zákoníku. Odpovědnost dopravce za škodu se řídí § 2554 občanského zákoníku."],
+      ["6. Zrušení a čekání",
+       "Objednatel může přepravu zrušit před jejím zahájením telefonicky na čísle 774 419 608. " +
+       "Čekání řidiče se účtuje 5 Kč/min, první 3 minuty čekání jsou zdarma."],
+      ["7. Reklamace a závěrečná ustanovení",
+       "Reklamace lze uplatnit telefonicky na čísle 774 419 608 nebo e-mailem na doprava@partners-taxi.cz. " +
+       "Tato smlouva je uložena v evidenci dopravce nejméně 3 roky podle § 21 odst. 7 zákona č. 111/1994 Sb. " +
+       "Smlouva nabývá platnosti potvrzením objednávky, resp. podpisem smluvních stran."]
+    ];
+    articles.forEach(function (article) {
+      var h = document.createElement("h2");
+      h.className = "print-article-title";
+      h.textContent = article[0];
+      printContractEl.appendChild(h);
+      var p = document.createElement("p");
+      p.className = "print-article";
+      p.textContent = article[1];
+      printContractEl.appendChild(p);
+    });
     var signatures = document.createElement("div");
     signatures.className = "signatures";
     ["Podpis dopravce", "Podpis zákazníka"].forEach(function (label) {
