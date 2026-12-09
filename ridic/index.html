@@ -52,6 +52,13 @@
   }
   .contract .when { color: #00e676; font-weight: 800; }
   .empty { color: #9e9e9e; font-size: 16px; }
+  .routes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .route-btn { margin-top: 0; padding: 16px 12px; font-size: 17px; line-height: 1.35;
+    background: #1e1e1e; color: #f2f2f2; border: 2px solid #333; text-align: left; }
+  .route-btn .route-price { display: block; color: #00e676; font-size: 15px; margin-top: 4px; }
+  .route-btn.selected { border-color: #00e676; background: #10251a; }
+  .hint { color: #9e9e9e; font-size: 15px; margin-top: 10px; line-height: 1.45; }
+  .ok { color: #00e676; font-size: 16px; font-weight: 700; margin-top: 12px; min-height: 20px; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -81,7 +88,36 @@
       <span id="toggleHint" class="small"></span>
     </button>
     <p id="statusLine" class="status-line"></p>
+    <p id="wakeLockLine" class="status-line">WakeLock: vypnuto</p>
+    <button id="soundBtn" type="button" class="btn-dark">🔔 Povolit zvuk + vibrace</button>
     <button id="logoutBtn" type="button" class="btn-dark">Odhlásit se</button>
+  </div>
+
+  <div class="card">
+    <h2>Rychlá volba jízdy • 26 Kč/km</h2>
+    <p class="hint">Klepni na cíl z Varnsdorfu. Cena se vyplní sama a můžeš ji ručně upravit.</p>
+    <div id="routes" class="routes"></div>
+
+    <h2 style="margin-top:26px">Ruční zadání jízdy</h2>
+    <form id="rideForm">
+      <label for="rideFrom">Odkud</label>
+      <input id="rideFrom" type="text" value="Varnsdorf" autocomplete="off" required>
+      <label for="rideTo">Kam</label>
+      <input id="rideTo" type="text" autocomplete="off" placeholder="Kam jede zákazník" required>
+      <label for="rideName">Jméno zákazníka</label>
+      <input id="rideName" type="text" autocomplete="off" placeholder="Jméno a příjmení">
+      <label for="ridePhone">Telefon zákazníka</label>
+      <input id="ridePhone" type="tel" inputmode="tel" autocomplete="off" placeholder="+420 777 123 456" required>
+      <label for="rideEmail">E-mail zákazníka (nepovinný)</label>
+      <input id="rideEmail" type="email" inputmode="email" autocomplete="off" placeholder="zakaznik@email.cz">
+      <label for="rideWhen">Datum a čas jízdy</label>
+      <input id="rideWhen" type="datetime-local" required>
+      <label for="ridePrice">Cena Kč</label>
+      <input id="ridePrice" type="number" inputmode="numeric" min="1" step="1" placeholder="Cena se doplní po výběru trasy" required>
+      <button id="saveRideBtn" type="submit" class="btn-green">Uložit jízdu a odeslat smlouvu (SMS)</button>
+      <p id="rideMsg" class="ok" role="status"></p>
+      <p id="rideError" class="error" role="alert"></p>
+    </form>
   </div>
 
   <div class="card">
@@ -132,15 +168,105 @@
   var contractsList = document.getElementById("contractsList");
   var refreshBtn = document.getElementById("refreshBtn");
   var bootMsg = document.getElementById("bootMsg");
+  var wakeLockLine = document.getElementById("wakeLockLine");
+  var soundBtn = document.getElementById("soundBtn");
+  var routesEl = document.getElementById("routes");
+  var rideForm = document.getElementById("rideForm");
+  var rideFrom = document.getElementById("rideFrom");
+  var rideTo = document.getElementById("rideTo");
+  var rideName = document.getElementById("rideName");
+  var ridePhone = document.getElementById("ridePhone");
+  var rideEmail = document.getElementById("rideEmail");
+  var rideWhen = document.getElementById("rideWhen");
+  var ridePrice = document.getElementById("ridePrice");
+  var saveRideBtn = document.getElementById("saveRideBtn");
+  var rideMsg = document.getElementById("rideMsg");
+  var rideError = document.getElementById("rideError");
 
   var currentUser = null;
   var isOnline = false;
   var heartbeatTimer = null;
   var busy = false;
+  var wakeLock = null;
+  var audioCtx = null;
+  var soundEnabled = false;
+  var selectedKm = null;
+  var contractsListener = null;
+  var knownContractKeys = {};
 
   function nowMs() { return Date.now(); }
 
   function setStatus(text) { statusLine.textContent = text || ""; }
+
+  function setWakeLockStatus(text) { wakeLockLine.textContent = "WakeLock: " + text; }
+
+  function requestWakeLock() {
+    if (!currentUser || !isOnline) return;
+    if (!("wakeLock" in navigator)) { setWakeLockStatus("telefon nepodporuje"); return; }
+    if (wakeLock) { setWakeLockStatus("ON – obrazovka drží"); return; }
+    navigator.wakeLock.request("screen").then(function (lock) {
+      wakeLock = lock;
+      setWakeLockStatus("ON – obrazovka drží");
+      lock.addEventListener("release", function () {
+        wakeLock = null;
+        setWakeLockStatus(isOnline ? "uvolněno, obnoví se po návratu" : "vypnuto");
+      });
+    }).catch(function () {
+      wakeLock = null;
+      setWakeLockStatus("nepodařilo se zapnout");
+    });
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      var lock = wakeLock; wakeLock = null;
+      lock.release().catch(function () {});
+    }
+    setWakeLockStatus("vypnuto");
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && currentUser && isOnline) requestWakeLock();
+  });
+
+  function beep(times) {
+    if (!soundEnabled || !audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    for (var i = 0; i < times; i++) {
+      (function (offset) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.35, audioCtx.currentTime + offset + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + offset + 0.32);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + offset);
+        osc.stop(audioCtx.currentTime + offset + 0.35);
+      })(i * 0.45);
+    }
+  }
+
+  function alertNewOrder() {
+    beep(3);
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]);
+    setStatus("Nová objednávka v seznamu níže.");
+    loadContracts();
+  }
+
+  soundBtn.addEventListener("click", function () {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && AC) audioCtx = new AC();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      soundEnabled = true;
+      soundBtn.textContent = "🔔 Zvuk + vibrace povoleny";
+      beep(1);
+      if (navigator.vibrate) navigator.vibrate(200);
+    } catch (e) {
+      soundBtn.textContent = "Zvuk se nepodařilo povolit";
+    }
+  });
 
   function renderToggle() {
     toggleBtn.disabled = !currentUser || busy;
@@ -191,8 +317,8 @@
     busy = true; renderToggle();
     writeState(online).then(function () {
       isOnline = online === true;
-      if (isOnline) { startHeartbeat(); setStatus("Jsi ONLINE. Web ukazuje dostupnost."); }
-      else { stopHeartbeat(); setStatus("Jsi OFFLINE."); }
+      if (isOnline) { startHeartbeat(); requestWakeLock(); setStatus("Jsi ONLINE. Web ukazuje dostupnost."); }
+      else { stopHeartbeat(); releaseWakeLock(); setStatus("Jsi OFFLINE."); }
     }).catch(function () {
       setStatus("Stav se nepodařilo zapsat. Zkontroluj připojení a zkus to znovu.");
     }).then(function () {
@@ -202,6 +328,95 @@
 
   toggleBtn.addEventListener("click", function () { setOnline(!isOnline); });
 
+  var ROUTES = [
+    { to: "Varnsdorf", price: 80, km: 2, note: "80/70 město" },
+    { to: "Dolní Podluží", price: 147, km: 4.5 },
+    { to: "Horní Podluží", price: 269, km: 9.2 },
+    { to: "Jiřetín p. Jedlovou", price: 246, km: 8.3 },
+    { to: "Rybniště", price: 329, km: 11.5 },
+    { to: "Chřibská", price: 412, km: 14.7 },
+    { to: "Studánka", price: 100, km: 3 },
+    { to: "Krásná Lípa", price: 280, km: 9.6 },
+    { to: "Rumburk", price: 261, km: 8.9 },
+    { to: "Staré Křečany", price: 186, km: 6 },
+    { to: "Nové Křečany", price: 212, km: 7 }
+  ];
+
+  ROUTES.forEach(function (route) {
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "route-btn";
+    var title = document.createElement("span"); title.textContent = route.to;
+    var price = document.createElement("span"); price.className = "route-price";
+    price.textContent = route.price + " Kč • " + String(route.km).replace(".", ",") + " km" + (route.note ? " • " + route.note : "");
+    btn.appendChild(title); btn.appendChild(price);
+    btn.addEventListener("click", function () {
+      rideFrom.value = "Varnsdorf";
+      rideTo.value = route.to;
+      ridePrice.value = route.price;
+      selectedKm = route.km;
+      var all = routesEl.querySelectorAll(".route-btn");
+      for (var i = 0; i < all.length; i++) all[i].classList.remove("selected");
+      btn.classList.add("selected");
+      rideMsg.textContent = "Trasa Varnsdorf – " + route.to + ", cena " + route.price + " Kč.";
+      rideError.textContent = "";
+    });
+    routesEl.appendChild(btn);
+  });
+
+  function setRideWhenNow() {
+    var d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    rideWhen.value = d.toISOString().slice(0, 16);
+  }
+  setRideWhenNow();
+
+  function normalizePhone(phone) {
+    var p = String(phone || "").replace(/[\s()-]/g, "");
+    if (/^\d{9}$/.test(p)) p = "+420" + p;
+    return p;
+  }
+
+  rideForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    rideMsg.textContent = ""; rideError.textContent = "";
+    if (!currentUser) { rideError.textContent = "Nejsi přihlášený."; return; }
+    var from = rideFrom.value.trim(), to = rideTo.value.trim();
+    var name = rideName.value.trim(), phone = normalizePhone(ridePhone.value);
+    var email = rideEmail.value.trim();
+    var price = Number(ridePrice.value);
+    var whenDate = rideWhen.value ? new Date(rideWhen.value) : new Date();
+    if (!from || !to || !phone || !isFinite(price) || price <= 0) {
+      rideError.textContent = "Vyplň odkud, kam, telefon zákazníka a cenu."; return;
+    }
+    var whenText = whenDate.toLocaleString("cs-CZ");
+    var record = {
+      odkud: from, kam: to, trasa: from + " – " + to,
+      cena: price, telefon: phone, jmeno: name, email: email,
+      cas: whenDate.toISOString(), casText: whenText,
+      createdAt: nowMs(), zdroj: "rucni", stav: "nova"
+    };
+    if (selectedKm !== null) record.km = selectedKm;
+    saveRideBtn.disabled = true;
+    saveRideBtn.textContent = "Ukládám…";
+    db.ref("contracts").push(record).then(function () {
+      rideMsg.textContent = "Jízda uložena. Otevírám SMS zákazníkovi.";
+      var text = "Smlouva o přepravě – Partners Taxi\n" +
+        "Dopravce: David Deus, Partners Taxi, IČO 72663162, Karlova 2697, Varnsdorf\n" +
+        (name ? "Zákazník: " + name + "\n" : "") +
+        "Trasa: " + from + " – " + to + "\n" +
+        "Datum a čas: " + whenText + "\n" +
+        "Konečná cena: " + price + " Kč\n" +
+        "Telefon řidiče: 774 419 608";
+      window.location.href = "sms:" + phone + "?&body=" + encodeURIComponent(text);
+      loadContracts();
+    }).catch(function () {
+      rideError.textContent = "Jízdu se nepodařilo uložit. Zkontroluj připojení.";
+    }).then(function () {
+      saveRideBtn.disabled = false;
+      saveRideBtn.textContent = "Uložit jízdu a odeslat smlouvu (SMS)";
+    });
+  });
+
   function formatWhen(value) {
     var n = Number(value);
     if (!isFinite(n) || n <= 0) return "";
@@ -210,7 +425,7 @@
     return d.toLocaleString("cs-CZ");
   }
 
-  // Bezpečné vykreslení: jen textContent, žádný innerHTML s daty z databáze.
+  // Bezpečné vykreslení: jen textContent, žádné vkládání HTML s daty z databáze.
   function renderContracts(items) {
     contractsList.textContent = "";
     if (!items.length) {
@@ -269,6 +484,25 @@
 
   refreshBtn.addEventListener("click", loadContracts);
 
+  function startContractsListener() {
+    stopContractsListener();
+    knownContractKeys = {};
+    db.ref("contracts").limitToLast(50).once("value").then(function (snap) {
+      snap.forEach(function (child) { knownContractKeys[child.key] = true; });
+      if (!currentUser) return;
+      contractsListener = db.ref("contracts").limitToLast(50);
+      contractsListener.on("child_added", function (child) {
+        if (knownContractKeys[child.key]) return;
+        knownContractKeys[child.key] = true;
+        alertNewOrder();
+      });
+    }).catch(function () { /* seznam se načítá zvlášť */ });
+  }
+
+  function stopContractsListener() {
+    if (contractsListener) { contractsListener.off(); contractsListener = null; }
+  }
+
   function friendlyAuthError(err) {
     var code = err && err.code ? err.code : "";
     if (code === "auth/invalid-email") return "E-mail nemá správný tvar.";
@@ -297,6 +531,8 @@
 
   logoutBtn.addEventListener("click", function () {
     stopHeartbeat();
+    releaseWakeLock();
+    stopContractsListener();
     // Před odhlášením ještě zapsat OFFLINE, ať web neukazuje falešné ONLINE.
     var finish = function () { auth.signOut(); };
     if (currentUser && isOnline) {
@@ -316,15 +552,19 @@
       // Načíst aktuální stav, ať tlačítko ukazuje pravdu.
       db.ref("driver_online").once("value").then(function (snap) {
         isOnline = snap.val() === true;
-        if (isOnline) { startHeartbeat(); setStatus("Jsi ONLINE."); }
+        if (isOnline) { startHeartbeat(); requestWakeLock(); setStatus("Jsi ONLINE."); }
         else { setStatus("Jsi OFFLINE."); }
         renderToggle();
       }).catch(function () {
         isOnline = false; renderToggle();
       });
+      setRideWhenNow();
       loadContracts();
+      startContractsListener();
     } else {
       stopHeartbeat();
+      releaseWakeLock();
+      stopContractsListener();
       isOnline = false;
       driverCard.classList.add("hidden");
       loginCard.classList.remove("hidden");
