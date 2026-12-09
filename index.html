@@ -110,3 +110,88 @@ new MutationObserver(place).observe(document.documentElement,{childList:true,sub
   })();
 })();
 </script>
+<!-- Partners Taxi chat -->
+<style>
+#pt-chat-btn{position:fixed;right:16px;bottom:16px;z-index:99999;width:56px;height:56px;border-radius:50%;border:2px solid #00e676;background:#0a0a0a;color:#00e676;font-size:26px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+#pt-chat-btn:hover{background:#00e676;color:#0a0a0a}
+#pt-chat{position:fixed;right:16px;bottom:84px;z-index:99999;width:min(360px,calc(100vw - 24px));height:min(540px,calc(100dvh - 110px));background:#111;color:#f5f5f5;border:1px solid #00e676;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.55);display:none;flex-direction:column;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+#pt-chat.pt-open{display:flex}
+#pt-chat-head{background:#0a0a0a;border-bottom:2px solid #00e676;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+#pt-chat-head b{color:#00e676;font-size:16px}
+#pt-chat-head small{display:block;color:#ccc;font-size:12px;margin-top:2px}
+#pt-chat-close{background:none;border:0;color:#fff;font-size:24px;cursor:pointer;line-height:1}
+#pt-chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#161616}
+.pt-msg{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.pt-bot{background:#242424;color:#f5f5f5;align-self:flex-start;border-bottom-left-radius:4px}
+.pt-user{background:#00e676;color:#0a0a0a;align-self:flex-end;border-bottom-right-radius:4px}
+.pt-msg a{color:inherit;font-weight:bold}
+#pt-chat-chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#111}
+.pt-chip{background:#0a0a0a;color:#00e676;border:1px solid #00e676;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer}
+#pt-chat-form{display:flex;gap:8px;padding:10px;background:#0a0a0a;border-top:1px solid #333}
+#pt-chat-input{flex:1;min-width:0;background:#222;color:#fff;border:1px solid #444;border-radius:999px;padding:10px 14px;font-size:16px;outline:none}
+#pt-chat-input:focus{border-color:#00e676}
+#pt-chat-send{background:#00e676;color:#0a0a0a;border:0;border-radius:999px;padding:10px 16px;font-weight:bold;cursor:pointer}
+@media(max-width:640px){#pt-chat-btn{right:12px;bottom:86px}#pt-chat{right:12px;bottom:154px;height:min(520px,calc(100dvh - 170px))}}
+</style>
+<button id="pt-chat-btn" aria-label="Otevřít chat Partners Taxi" title="Chat Partners Taxi">💬</button>
+<div id="pt-chat" role="dialog" aria-label="Chat Partners Taxi">
+<div id="pt-chat-head"><div><b>Partners Taxi</b><small>Automatický pomocník • provoz 24/7</small></div><button id="pt-chat-close" aria-label="Zavřít chat">×</button></div>
+<div id="pt-chat-msgs"></div>
+<div id="pt-chat-chips"><button class="pt-chip" type="button">Cena po městě</button><button class="pt-chip" type="button">Víkendová akce</button><button class="pt-chip" type="button">Objednat taxi</button><button class="pt-chip" type="button">Telefon</button></div>
+<form id="pt-chat-form"><input id="pt-chat-input" type="text" placeholder="Napište dotaz nebo objednávku…" autocomplete="off"><button id="pt-chat-send" type="submit">Odeslat</button></form>
+</div>
+<script>
+(function(){
+var btn=document.getElementById('pt-chat-btn');
+var box=document.getElementById('pt-chat');
+var msgs=document.getElementById('pt-chat-msgs');
+var form=document.getElementById('pt-chat-form');
+var input=document.getElementById('pt-chat-input');
+var greeted=false;
+function add(text,who){var d=document.createElement('div');d.className='pt-msg '+(who==='user'?'pt-user':'pt-bot');d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+function addCall(){var d=add('Zavolejte prosím na ','bot');var a=document.createElement('a');a.href='tel:+420774419608';a.textContent='774 419 608';d.appendChild(a);d.appendChild(document.createTextNode(', řidič vám objednávku hned potvrdí.'));msgs.scrollTop=msgs.scrollHeight;}
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+btn.onclick=function(){box.classList.toggle('pt-open');if(box.classList.contains('pt-open')){if(!greeted){greeted=true;add('Dobrý den, jsem automatický pomocník Partners Taxi. Zeptejte se na cenu, víkendovou akci nebo provozní dobu. Taxi si můžete objednat i tady – napište trasu a svůj telefon, například: Z nádraží do Rumburku, tel. 777 123 456.','bot');}setTimeout(function(){input.focus();},50);}};
+document.getElementById('pt-chat-close').onclick=function(){box.classList.remove('pt-open');};
+function saveOrder(text,phone){
+var now=new Date();
+var order={text:text,message:text,phone:phone,route:text,source:'web-chat',status:'nova',createdAt:now.toISOString(),timestamp:now.getTime()};
+var jobs=[];
+jobs.push(fetch('https://taxi-varnsdorf-774419608-default-rtdb.firebaseio.com/contracts.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(order)}).then(function(r){return r.ok;}).catch(function(){return false;}));
+var fields={};Object.keys(order).forEach(function(k){fields[k]=typeof order[k]==='number'?{integerValue:String(order[k])}:{stringValue:String(order[k])};});
+jobs.push(fetch('https://firestore.googleapis.com/v1/projects/taxi-varnsdorf-774419608/databases/(default)/documents/contracts?key=AIzaSyBz6QyqFG1oJvIvdxLwEBJKwxgjHud7jU',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})}).then(function(r){return r.ok;}).catch(function(){return false;}));
+return Promise.all(jobs).then(function(res){return res.indexOf(true)>=0;});
+}
+function answer(raw){
+var t=norm(raw);
+var phoneMatch=raw.replace(/[\s-]/g,'').match(/(?:\+420)?(\d{9})/);
+var phone=phoneMatch?phoneMatch[1]:'';
+var route=/\bz\b.+\bdo\b|->|\bna adresu\b|\bod\b.+\bdo\b/.test(t);
+var orderIntent=/objedn|odvoz|chci jet|potrebuji taxi|potrebuju taxi|vezmete me|odvezte/.test(t);
+if(phone&&(route||orderIntent||raw.length>15)){
+add('Děkujeme, objednávku předám řidiči. Ukládám ji…','bot');
+saveOrder(raw,phone).then(function(ok){
+if(ok){add('Hotovo, objednávka je uložená a předaná řidiči. Pokud budete potřebovat cokoli upřesnit, zavolejte na 774 419 608.','bot');}
+else{add('Objednávku se mi bohužel nepodařilo uložit.','bot');addCall();}
+});
+return;
+}
+if(orderIntent){add('Rád vám taxi objednám. Napište prosím trasu a svůj telefon, například: Z náměstí do Rumburku, tel. 777 123 456. Nebo zavolejte na 774 419 608.','bot');return;}
+if(phone&&!route){add('Děkuji za telefon. Napište prosím ještě trasu – odkud a kam potřebujete jet.','bot');return;}
+if(t.indexOf('rumburk')>=0){add('Trasa do Rumburku vyjde na 261 Kč. Objednat si ji můžete tady v chatu (napište trasu a svůj telefon) nebo na čísle 774 419 608.','bot');return;}
+if(t.indexOf('sluknov')>=0){add('Do Šluknova je to asi 14 km. Přesnou cenu vám potvrdí řidič na čísle 774 419 608, nebo napište trasu a svůj telefon sem do chatu a objednávku mu předám.','bot');return;}
+if(/vikend|akce|sleva/.test(t)){add('Víkendová akce: jízda po městě za 70 Kč, a to od pátku 16:00 do neděle 24:00. Mimo akci stojí jízda po městě 80 Kč do 2,5 km.','bot');return;}
+if(/cekani|cekat|cekaci/.test(t)){add('Čekání stojí 5 Kč za minutu, první 3 minuty čekání jsou zdarma.','bot');return;}
+if(/bolt/.test(t)){add('Ano, Partners Taxi najdete i v aplikaci Bolt. Objednat si nás můžete také tady v chatu nebo na čísle 774 419 608.','bot');return;}
+if(/telefon|kontakt|zavolat|cislo/.test(t)){add('Zavolejte nám na 774 419 608, jsme tu pro vás 24/7.','bot');return;}
+if(/provoz|oteviraci|kdy|hodin|noc|nonstop|24/.test(t)){add('Máme provoz 24/7 – jezdíme ve dne i v noci, každý den v týdnu. Zavolejte na 774 419 608 nebo napište objednávku sem do chatu.','bot');return;}
+if(/cena|kolik|stoji|tarif|km|mesto|meste/.test(t)){add('Jízda po městě stojí 80 Kč do 2,5 km. O víkendu platí akce 70 Kč od pátku 16:00 do neděle 24:00. Čekání je 5 Kč/min, první 3 minuty zdarma. Například trasa do Rumburku vyjde na 261 Kč a do Šluknova je to asi 14 km.','bot');return;}
+if(/ahoj|dobry den|zdravim|hej/.test(t)){add('Dobrý den! Zeptejte se na cenu, víkendovou akci nebo provozní dobu, případně napište trasu a svůj telefon a objednávku předám řidiči.','bot');return;}
+if(/dekuj|diky/.test(t)){add('Rádo se stalo. Kdybyste cokoli potřebovali, jsme tu 24/7 na čísle 774 419 608.','bot');return;}
+add('Na tohle vám přesně neodpovím, ale rád pomohu s cenou po městě (80 Kč do 2,5 km), víkendovou akcí (70 Kč pátek 16:00 až neděle 24:00), provozem 24/7, čekáním nebo objednávkou. Případně zavolejte na 774 419 608.','bot');
+}
+form.onsubmit=function(e){e.preventDefault();var v=input.value.trim();if(!v)return;add(v,'user');input.value='';setTimeout(function(){answer(v);},250);};
+var chips=document.querySelectorAll('.pt-chip');
+for(var i=0;i<chips.length;i++){chips[i].onclick=function(){var v=this.textContent;add(v,'user');setTimeout(function(){answer(v);},250);};}
+})();
+</script>
