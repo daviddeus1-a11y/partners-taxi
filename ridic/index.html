@@ -10,7 +10,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0a0a0a;color:#f2f2f2;padding:20px 16px 40px;max-width:560px;margin:0 auto}
-h1{font-size:28px;font-weight:900;letter-spacing:.02em}h1 .green{color:#00e676}
+h1{font-size:28px;font-weight:900}h1 .green{color:#00e676}
 .sub{color:#9e9e9e;margin:6px 0 24px;font-size:16px}
 .card{background:#141414;border:1px solid #26302a;border-radius:20px;padding:22px 18px;margin-bottom:18px}
 label{display:block;font-size:16px;font-weight:700;margin:14px 0 8px}label:first-child{margin-top:0}
@@ -20,12 +20,10 @@ button,a.btn{display:block;width:100%;font-size:20px;font-weight:800;padding:18p
 .btn-green{background:#00c853;color:#04150a}.btn-red{background:#b71c1c;color:#fff}.btn-dark{background:#26302a;color:#fff}.btn-blue{background:#1565c0;color:#fff}
 button:disabled{opacity:.55}
 .msg{min-height:24px;margin-top:14px;font-size:16px;font-weight:700}.ok{color:#00e676}.err{color:#ff5252}.muted{color:#9e9e9e;font-weight:500}
-.hidden{display:none!important}
-.row{display:flex;gap:12px}.row>*{flex:1}
+.hidden{display:none!important}.row{display:flex;gap:12px}.row>*{flex:1}
 .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
 .logout{width:auto;margin:0;padding:10px 16px;font-size:16px;background:#26302a;color:#fff}
-h2{font-size:22px;margin-bottom:12px}
-.bigstate{font-size:26px;font-weight:900;margin:8px 0}
+h2{font-size:22px;margin-bottom:12px}.bigstate{font-size:26px;font-weight:900;margin:8px 0}
 .contract{border:1px solid #333;border-radius:16px;padding:16px;margin-top:14px;background:#101010}
 .contract.new{border:3px solid #ffb300;background:#1d1807}
 .badge{display:inline-block;padding:5px 10px;border-radius:999px;font-weight:800;font-size:14px;background:#26302a}
@@ -37,24 +35,18 @@ h2{font-size:22px;margin-bottom:12px}
 <body>
 <h1>ŘIDIČ <span class="green">PARTNERS TAXI</span></h1>
 <p class="sub">Stav, GPS a objednávky z webu a chatu.</p>
-
 <section id="loginCard" class="card">
 <h2>Přihlášení řidiče</h2>
-<label for="email">E-mail</label>
-<input id="email" type="email" autocomplete="username" value="doprava@partners-taxi.cz">
-<label for="password">Heslo</label>
-<input id="password" type="password" autocomplete="current-password">
+<label for="email">E-mail</label><input id="email" type="email" autocomplete="username" value="doprava@partners-taxi.cz">
+<label for="password">Heslo</label><input id="password" type="password" autocomplete="current-password">
 <button id="loginBtn" class="btn-green" type="button">Přihlásit se</button>
 <div id="loginMsg" class="msg" role="status"></div>
 </section>
-
 <main id="app" class="hidden">
 <div class="topbar"><strong id="who"></strong><button id="logoutBtn" class="logout" type="button">Odhlásit</button></div>
 <div id="newOrderAlert" role="alert"></div>
-
 <section class="card">
-<h2>Stav řidiče</h2>
-<div id="stateText" class="bigstate">Načítám stav…</div>
+<h2>Stav řidiče</h2><div id="stateText" class="bigstate">Načítám stav…</div>
 <p class="muted">Stav včetně důvodu se ukáže na webu. U důvodu „vyjetý na zakázce“ web zákazníkům napíše, aby volali 774 419 608.</p>
 <label for="reason">Důvod při OFFLINE</label>
 <select id="reason">
@@ -62,29 +54,22 @@ h2{font-size:22px;margin-bottom:12px}
 <option value="prace">OFFLINE – v práci</option>
 <option value="bolt">OFFLINE – na jízdě Bolt</option>
 <option value="pryc">OFFLINE – jedu pryč</option>
-</select>
-<p id="reasonHint" class="muted" style="margin-top:8px"></p>
-<div class="row">
-<button id="onlineBtn" class="btn-green" type="button">🟢 ONLINE</button>
-<button id="offlineBtn" class="btn-red" type="button">🔴 OFFLINE</button>
-</div>
+</select><p id="reasonHint" class="muted" style="margin-top:8px"></p>
+<div class="row"><button id="onlineBtn" class="btn-green" type="button">🟢 ONLINE</button><button id="offlineBtn" class="btn-red" type="button">🔴 OFFLINE</button></div>
 <div id="stateMsg" class="msg" role="status"></div>
 </section>
-
 <section class="card">
 <h2>GPS auta</h2>
-<p class="muted">Polohu posílá jen přihlášený řidič. Veřejně na homepage vidět není. Zákazník ji uvidí až po zadané objednávce, kterou zde potvrdíš tlačítkem „Potvrdit objednávku“, a jen přes svůj odkaz k této objednávce.</p>
+<p class="muted">Polohu posílá jen přihlášený řidič. Veřejně na homepage vidět není. Zákazník ji uvidí až po zadané objednávce, kterou zde přijmeš tlačítkem „Přijmout objednávku“, a jen přes svůj odkaz k této objednávce.</p>
 <button id="gpsBtn" class="btn-blue" type="button">📍 Povolit a zapnout GPS</button>
 <button id="soundBtn" class="btn-dark" type="button">🔔 Povolit zvuk nové objednávky</button>
 <div id="gpsText" class="msg" role="status">GPS zatím není zapnutá.</div>
 </section>
-
 <section class="card">
 <h2>Smlouvy a objednávky</h2>
-<p class="muted">Nová objednávka z webu/chatu se objeví zde nahoře se zvukem a vibrací. Sama se nepotvrdí.</p>
+<p class="muted">Nová objednávka z webu/chatu se objeví zde nahoře se zvukem a vibrací. Sama se nepřijme. U objednávky je jedno hlavní tlačítko, které se mění podle stavu jízdy.</p>
 <div id="contracts"><p class="muted">Načítám…</p></div>
 </section>
-
 <section class="card">
 <h2>Ruční smlouva / objednávka</h2>
 <label>Jméno</label><input id="cName" autocomplete="off">
@@ -98,7 +83,6 @@ h2{font-size:22px;margin-bottom:12px}
 <div id="addMsg" class="msg" role="status"></div>
 </section>
 </main>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -113,181 +97,130 @@ function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function msg(id,text,ok){var e=$(id);e.textContent=text||'';e.className='msg '+(ok?'ok':'err');}
 function fmt(ts){return ts?new Date(ts).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';}
-
-/* Dopoledne se pri OFFLINE predvybere duvod vyjety na zakazce. */
 (function(){var h=new Date().getHours();$('reason').value=h<12?'zakazka':'prace';$('reasonHint').textContent=h<12?'Dopoledne je předvybraný důvod: vyjetý na zakázce. Zákazníci pak mají volat.':'Důvod můžeš před stiskem OFFLINE změnit.';})();
-
-$('loginBtn').addEventListener('click',function(){
-  unlockSound();msg('loginMsg','Přihlašuji…',true);
-  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(function(){
-    return auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);
-  }).catch(function(e){msg('loginMsg','Přihlášení se nepodařilo: '+e.message,false);});
-});
+$('loginBtn').addEventListener('click',function(){unlockSound();msg('loginMsg','Přihlašuji…',true);auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(function(){return auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);}).catch(function(e){msg('loginMsg','Přihlášení se nepodařilo: '+e.message,false);});});
 $('logoutBtn').addEventListener('click',function(){stopGps();auth.signOut();});
-
-auth.onAuthStateChanged(function(user){
-  currentUser=user;
-  $('loginCard').classList.toggle('hidden',!!user);
-  $('app').classList.toggle('hidden',!user);
-  if(!user)return;
-  $('who').textContent=user.email||'Řidič';
-  loadState();listenContracts();
-  if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(function(p){if(p.state==='granted')startGps();}).catch(function(){});}
-});
-
-function renderState(d){
-  if(!d){$('stateText').textContent='Stav zatím není nastavený';return;}
-  currentOnline=d.online===true||d.isOnline===true;
-  if(currentOnline)$('stateText').textContent='🟢 ONLINE';
-  else{$('stateText').textContent='🔴 OFFLINE'+(d.reason?' – '+(REASONS[d.reason]||d.reasonLabel||d.reason):'');if(d.reason&&REASONS[d.reason])$('reason').value=d.reason;}
-}
+auth.onAuthStateChanged(function(user){currentUser=user;$('loginCard').classList.toggle('hidden',!!user);$('app').classList.toggle('hidden',!user);if(!user)return;$('who').textContent=user.email||'Řidič';loadState();listenContracts();if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(function(p){if(p.state==='granted')startGps();}).catch(function(){});}});
+function renderState(d){if(!d){$('stateText').textContent='Stav zatím není nastavený';return;}currentOnline=d.online===true||d.isOnline===true;if(currentOnline)$('stateText').textContent='🟢 ONLINE';else{$('stateText').textContent='🔴 OFFLINE'+(d.reason?' – '+(REASONS[d.reason]||d.reasonLabel||d.reason):'');if(d.reason&&REASONS[d.reason])$('reason').value=d.reason;}}
 function loadState(){db.ref('driver_status').on('value',function(s){renderState(s.val());});}
-function setState(online){
-  if(!currentUser)return;
-  var now=Date.now(),reason=online?'':$('reason').value;
-  var data={online:online,isOnline:online,lastSeen:now,updatedAt:now,reason:reason,reasonLabel:online?'':REASONS[reason]};
-  Promise.all([
-    db.ref('driver_status').set(data),
-    db.ref('driver_online').set(online),
-    db.ref('presence/driver').set({isOnline:online,lastSeen:now,heartbeat:now})
-  ]).then(function(){msg('stateMsg',online?'Jsi ONLINE.':'Jsi OFFLINE – '+REASONS[reason]+'.',true);})
-  .catch(function(e){msg('stateMsg','Stav se nepodařilo uložit: '+e.message,false);});
-}
+function setState(online){if(!currentUser)return;var now=Date.now(),reason=online?'':$('reason').value;var data={online:online,isOnline:online,lastSeen:now,updatedAt:now,reason:reason,reasonLabel:online?'':REASONS[reason]};Promise.all([db.ref('driver_status').set(data),db.ref('driver_online').set(online),db.ref('presence/driver').set({isOnline:online,lastSeen:now,heartbeat:now})]).then(function(){msg('stateMsg',online?'Jsi ONLINE.':'Jsi OFFLINE – '+REASONS[reason]+'.',true);}).catch(function(e){msg('stateMsg','Stav se nepodařilo uložit: '+e.message,false);});}
 $('onlineBtn').addEventListener('click',function(){unlockSound();setState(true);});
 $('offlineBtn').addEventListener('click',function(){unlockSound();setState(false);});
-setInterval(function(){
-  if(!currentUser||currentOnline===null)return;
-  var now=Date.now();
-  db.ref('driver_status').update({lastSeen:now,updatedAt:now}).catch(function(){});
-  db.ref('presence/driver').update({lastSeen:now,heartbeat:now}).catch(function(){});
-},60000);
-
-function unlockSound(){
-  try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}
-}
-function beep(){
-  unlockSound();if(!audioCtx)return;
-  [0,0.35,0.7].forEach(function(delay){
-    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    o.frequency.value=880;g.gain.value=0.25;o.connect(g);g.connect(audioCtx.destination);
-    o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+0.25);
-  });
-}
-$('soundBtn').addEventListener('click',function(){
-  unlockSound();beep();
-  if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
-  $('gpsText').textContent='Zvuk nové objednávky je povolený.';
-});
+setInterval(function(){if(!currentUser||currentOnline===null)return;var now=Date.now();db.ref('driver_status').update({lastSeen:now,updatedAt:now}).catch(function(){});db.ref('presence/driver').update({lastSeen:now,heartbeat:now}).catch(function(){});},60000);
+function unlockSound(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}}
+function beep(){unlockSound();if(!audioCtx)return;[0,0.35,0.7].forEach(function(delay){var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=880;g.gain.value=0.25;o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+0.25);});}
+$('soundBtn').addEventListener('click',function(){unlockSound();beep();if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();$('gpsText').textContent='Zvuk nové objednávky je povolený.';});
 document.addEventListener('click',unlockSound);
-
-function confirmedTokens(){
-  return Object.keys(contractsCache).map(function(id){return contractsCache[id];})
-    .filter(function(c){return c&&c.status==='confirmed'&&c.trackingToken&&(!c.createdAt||Date.now()-c.createdAt<24*60*60*1000);})
-    .map(function(c){return c.trackingToken;});
-}
-function writeLocation(loc){
-  if(!currentUser)return;
-  var now=Date.now();if(now-lastGpsWrite<5000)return;lastGpsWrite=now;
-  db.ref('driver_location').set(loc).catch(function(){});
-  /* GPS se kopiruje jen k objednavkam, ktere ridic sam potvrdil. */
-  confirmedTokens().forEach(function(token){
-    db.ref('order_tracking/'+token).update({location:loc,updatedAt:now}).catch(function(){});
-  });
-}
-function startGps(){
-  if(!currentUser){$('gpsText').textContent='GPS může posílat jen přihlášený řidič.';return;}
-  if(!navigator.geolocation){$('gpsText').textContent='Tento mobil/prohlížeč GPS neumí.';return;}
-  if(gpsWatchId!==null)return;
-  $('gpsText').textContent='Čekám na povolení polohy v mobilu…';
-  gpsWatchId=navigator.geolocation.watchPosition(function(pos){
-    lastLocation={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy||0),updatedAt:Date.now()};
-    $('gpsText').textContent='📍 GPS zapnutá: '+lastLocation.lat.toFixed(5)+', '+lastLocation.lng.toFixed(5)+' (přesnost '+lastLocation.accuracy+' m)';
-    $('gpsText').className='msg ok';
-    writeLocation(lastLocation);
-  },function(err){
-    gpsWatchId=null;
-    $('gpsText').textContent='GPS není povolená. V mobilu povol polohu pro tuto aplikaci/prohlížeč. ('+err.message+')';
-    $('gpsText').className='msg err';
-  },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
-}
+function confirmedTokens(){return Object.keys(contractsCache).map(function(id){return contractsCache[id];}).filter(function(c){return c&&['confirmed','onboard','arrived'].indexOf(c.status)>=0&&c.trackingToken&&(!c.createdAt||Date.now()-c.createdAt<24*60*60*1000);}).map(function(c){return c.trackingToken;});}
+function writeLocation(loc){if(!currentUser)return;var now=Date.now();if(now-lastGpsWrite<5000)return;lastGpsWrite=now;db.ref('driver_location').set(loc).catch(function(){});confirmedTokens().forEach(function(token){db.ref('order_tracking/'+token).update({location:loc,updatedAt:now}).catch(function(){});});}
+function startGps(){if(!currentUser){$('gpsText').textContent='GPS může posílat jen přihlášený řidič.';return;}if(!navigator.geolocation){$('gpsText').textContent='Tento mobil/prohlížeč GPS neumí.';return;}if(gpsWatchId!==null)return;$('gpsText').textContent='Čekám na povolení polohy v mobilu…';gpsWatchId=navigator.geolocation.watchPosition(function(pos){lastLocation={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy||0),updatedAt:Date.now()};$('gpsText').textContent='📍 GPS zapnutá: '+lastLocation.lat.toFixed(5)+', '+lastLocation.lng.toFixed(5)+' (přesnost '+lastLocation.accuracy+' m)';$('gpsText').className='msg ok';writeLocation(lastLocation);},function(err){gpsWatchId=null;$('gpsText').textContent='GPS není povolená. V mobilu povol polohu pro tuto aplikaci/prohlížeč. ('+err.message+')';$('gpsText').className='msg err';},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});}
 function stopGps(){if(gpsWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null;}
 $('gpsBtn').addEventListener('click',function(){unlockSound();startGps();});
-
 function statusBadge(c){
-  if(c.status==='new'||c.status==='nova')return '<span class="badge new">Nová – čeká na potvrzení</span>';
-  if(c.status==='confirmed')return '<span class="badge confirmed">Potvrzená řidičem</span>';
-  return '<span class="badge">'+esc(c.status||'bez stavu')+'</span>';
+ if(c.status==='new'||c.status==='nova')return '<span class="badge new">Nová – čeká na přijetí</span>';
+ if(c.status==='confirmed')return '<span class="badge confirmed">Přijatá – potvrzená zákazníkovi</span>';
+ if(c.status==='onboard')return '<span class="badge confirmed">Zákazník nastoupil</span>';
+ if(c.status==='arrived')return '<span class="badge confirmed">Dojeto na vykládku</span>';
+ if(c.status==='done')return '<span class="badge">Dokončená</span>';
+ if(c.status==='cancelled')return '<span class="badge">Odmítnutá / zrušená</span>';
+ return '<span class="badge">'+esc(c.status||'bez stavu')+'</span>';
+}
+function destination(c,kind){
+ var text=c.route||c.text||c.message||'';
+ if(kind==='pickup'){
+  if(c.from)return c.from;
+  var m=text.match(/\bz\s+([^,.;]+?)\s+do\s+/i);return m?m[1]:text;
+ }
+ if(c.to)return c.to;
+ var m2=text.match(/\bdo\s+([^,.;]+)/i);return m2?m2[1]:text;
+}
+function actionButtons(c,id){
+ var call=c.phone?'<a class="btn btn-dark" href="tel:'+esc(String(c.phone).replace(/[^+0-9]/g,''))+'">📞 Zavolat</a>':'';
+ var main='',small='';
+ if(c.status==='new'||c.status==='nova'){
+  main='<button class="btn-green" type="button" data-action="accept" data-id="'+esc(id)+'">✅ Přijmout objednávku</button>';
+  small='<button class="btn-red" type="button" data-action="reject" data-id="'+esc(id)+'">Odmítnout</button>';
+ }else if(c.status==='confirmed'){
+  main='<button class="btn-blue" type="button" data-action="nav-pickup" data-id="'+esc(id)+'">🧭 Navigovat k zákazníkovi</button>';
+  small='<button class="btn-dark" type="button" data-action="onboard" data-id="'+esc(id)+'">Zákazník nastoupil →</button>';
+ }else if(c.status==='onboard'){
+  main='<button class="btn-blue" type="button" data-action="nav-dropoff" data-id="'+esc(id)+'">🧭 Navigovat na vykládku</button>';
+  small='<button class="btn-dark" type="button" data-action="arrived" data-id="'+esc(id)+'">Dojel jsem →</button>';
+ }else if(c.status==='arrived'){
+  main='<button class="btn-green" type="button" data-action="done" data-id="'+esc(id)+'">🏁 Dokončit</button>';
+ }else{
+  small='<button class="btn-red" type="button" data-action="delete" data-id="'+esc(id)+'">Smazat</button>';
+ }
+ return main+'<div class="row">'+small+call+'</div>';
 }
 function renderContracts(){
-  var ids=Object.keys(contractsCache).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
-  if(!ids.length){$('contracts').innerHTML='<p class="muted">Zatím žádné smlouvy ani objednávky.</p>';return;}
-  $('contracts').innerHTML=ids.map(function(id){
-    var c=contractsCache[id]||{};
-    var route=c.route||c.text||c.message||((c.from||'')+(c.to?' → '+c.to:''));
-    var isNew=c.status==='new'||c.status==='nova';
-    return '<article class="contract'+(isNew?' new':'')+'">'
-      +statusBadge(c)
-      +(c.orderCode?' <span class="badge">'+esc(c.orderCode)+'</span>':'')
-      +(c.source?' <span class="badge">'+esc(c.source)+'</span>':'')
-      +(c.name?'<p><strong>'+esc(c.name)+'</strong></p>':'')
-      +(route?'<p>'+esc(route)+'</p>':'')
-      +((c.date||c.time)?'<p>'+esc((c.date||'')+' '+(c.time||''))+'</p>':'')
-      +(c.price?'<p>Cena: '+esc(c.price)+' Kč</p>':'')
-      +(c.note?'<p>'+esc(c.note)+'</p>':'')
-      +(c.createdAt?'<p class="muted">Přijato: '+fmt(c.createdAt)+'</p>':'')
-      +(c.phone?'<a class="btn btn-dark" href="tel:'+esc(String(c.phone).replace(/[^+0-9]/g,''))+'">📞 Zavolat '+esc(c.phone)+'</a>':'')
-      +(isNew?'<button class="btn-green" type="button" data-confirm="'+esc(id)+'">✅ Potvrdit objednávku</button>':'')
-      +'<button class="btn-red" type="button" data-delete="'+esc(id)+'">Smazat</button>'
-      +'</article>';
-  }).join('');
+ var ids=Object.keys(contractsCache).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
+ if(!ids.length){$('contracts').innerHTML='<p class="muted">Zatím žádné smlouvy ani objednávky.</p>';return;}
+ $('contracts').innerHTML=ids.map(function(id){
+  var c=contractsCache[id]||{};
+  var route=c.route||c.text||c.message||((c.from||'')+(c.to?' → '+c.to:''));
+  var isNew=c.status==='new'||c.status==='nova';
+  return '<article class="contract'+(isNew?' new':'')+'">'+statusBadge(c)
+   +(c.orderCode?' <span class="badge">'+esc(c.orderCode)+'</span>':'')
+   +(c.source?' <span class="badge">'+esc(c.source)+'</span>':'')
+   +(c.name?'<p><strong>'+esc(c.name)+'</strong></p>':'')
+   +(route?'<p>'+esc(route)+'</p>':'')
+   +((c.date||c.time)?'<p>'+esc((c.date||'')+' '+(c.time||''))+'</p>':'')
+   +(c.price?'<p>Cena: '+esc(c.price)+' Kč</p>':'')
+   +(c.note?'<p>'+esc(c.note)+'</p>':'')
+   +(c.phone?'<p>Telefon: '+esc(c.phone)+'</p>':'')
+   +(c.createdAt?'<p class="muted">Přijato: '+fmt(c.createdAt)+'</p>':'')
+   +actionButtons(c,id)+'</article>';
+ }).join('');
 }
 function listenContracts(){
-  var ref=db.ref('contracts');
-  ref.on('value',function(s){contractsCache=s.val()||{};renderContracts();initialLoaded=true;},function(e){$('contracts').innerHTML='<p class="err">Objednávky se nepodařilo načíst: '+esc(e.message)+'</p>';});
-  ref.on('child_added',function(s){
-    if(!initialLoaded)return;
-    var c=s.val()||{};
-    if(c.status!=='new'&&c.status!=='nova')return;
-    beep();if(navigator.vibrate)navigator.vibrate([300,150,300,150,500]);
-    var a=$('newOrderAlert');a.style.display='block';
-    a.textContent='🔔 Nová objednávka '+(c.orderCode||'')+': '+(c.route||c.text||c.from||'')+' '+(c.phone||'');
-    if('Notification' in window&&Notification.permission==='granted')new Notification('Nová objednávka Partners Taxi',{body:(c.route||c.text||'')+' '+(c.phone||'')});
-  });
+ var ref=db.ref('contracts');
+ ref.on('value',function(s){contractsCache=s.val()||{};renderContracts();initialLoaded=true;},function(e){$('contracts').innerHTML='<p class="err">Objednávky se nepodařilo načíst: '+esc(e.message)+'</p>';});
+ ref.on('child_added',function(s){if(!initialLoaded)return;var c=s.val()||{};if(c.status!=='new'&&c.status!=='nova')return;beep();if(navigator.vibrate)navigator.vibrate([300,150,300,150,500]);var a=$('newOrderAlert');a.style.display='block';a.textContent='🔔 Nová objednávka '+(c.orderCode||'')+': '+(c.route||c.text||c.from||'')+' '+(c.phone||'');if('Notification' in window&&Notification.permission==='granted')new Notification('Nová objednávka Partners Taxi',{body:(c.route||c.text||'')+' '+(c.phone||'')});});
 }
 $('contracts').addEventListener('click',function(ev){
-  var confirmId=ev.target.getAttribute&&ev.target.getAttribute('data-confirm');
-  var deleteId=ev.target.getAttribute&&ev.target.getAttribute('data-delete');
-  if(confirmId)confirmOrder(confirmId);
-  if(deleteId)deleteOrder(deleteId);
+ var btn=ev.target.closest?ev.target.closest('[data-action]'):null;if(!btn)return;
+ var action=btn.getAttribute('data-action'),id=btn.getAttribute('data-id');
+ if(action==='accept')acceptOrder(id);
+ else if(action==='reject')rejectOrder(id);
+ else if(action==='nav-pickup')navigateTo(id,'pickup');
+ else if(action==='nav-dropoff')navigateTo(id,'dropoff');
+ else if(action==='onboard')setStage(id,'onboard');
+ else if(action==='arrived')setStage(id,'arrived');
+ else if(action==='done')finishOrder(id);
+ else if(action==='delete')deleteOrder(id);
 });
-function confirmOrder(id){
-  var c=contractsCache[id];if(!c)return;
-  unlockSound();startGps();
-  var now=Date.now();
-  var jobs=[db.ref('contracts/'+id).update({status:'confirmed',confirmedAt:now,updatedAt:now})];
-  if(c.trackingToken){
-    var tracking={status:'confirmed',confirmedAt:now,updatedAt:now,expiresAt:now+6*60*60*1000};
-    if(lastLocation)tracking.location=lastLocation;
-    jobs.push(db.ref('order_tracking/'+c.trackingToken).update(tracking));
-  }
-  Promise.all(jobs).then(function(){
-    $('newOrderAlert').style.display='block';
-    $('newOrderAlert').textContent='✅ Objednávka '+(c.orderCode||'')+' je potvrzená. Zákazník teď na svém odkazu uvidí potvrzení a GPS auta.';
-  }).catch(function(e){alert('Potvrzení se nepodařilo: '+e.message);});
+function navigateTo(id,kind){
+ var c=contractsCache[id];if(!c)return;
+ var dest=destination(c,kind);
+ if(!dest){alert('V objednávce není cíl pro navigaci.');return;}
+ window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest),'_blank');
 }
-function deleteOrder(id){
-  var c=contractsCache[id]||{};
-  if(!confirm('Opravdu smazat tuto smlouvu/objednávku?'))return;
-  var jobs=[db.ref('contracts/'+id).remove()];
-  if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).remove());
-  Promise.all(jobs).catch(function(e){alert('Smazání se nepodařilo: '+e.message);});
+function acceptOrder(id){
+ var c=contractsCache[id];if(!c)return;unlockSound();startGps();
+ var now=Date.now();
+ var jobs=[db.ref('contracts/'+id).update({status:'confirmed',confirmedAt:now,updatedAt:now})];
+ if(c.trackingToken){var tracking={status:'confirmed',confirmedAt:now,updatedAt:now,expiresAt:now+6*60*60*1000};if(lastLocation)tracking.location=lastLocation;jobs.push(db.ref('order_tracking/'+c.trackingToken).update(tracking));}
+ Promise.all(jobs).then(function(){var a=$('newOrderAlert');a.style.display='block';a.textContent='✅ Objednávka '+(c.orderCode||'')+' je přijatá. Zákazník teď na svém odkazu uvidí potvrzení a GPS auta. Další tlačítko: Navigovat k zákazníkovi.';}).catch(function(e){alert('Přijetí se nepodařilo: '+e.message);});
 }
-$('addBtn').addEventListener('click',function(){
-  var data={name:$('cName').value.trim(),phone:$('cPhone').value.trim(),from:$('cFrom').value.trim(),to:$('cTo').value.trim(),date:$('cDate').value,time:$('cTime').value,price:Number($('cPrice').value)||0,note:$('cNote').value.trim(),status:'new',source:'ridic',createdAt:Date.now()};
-  if(!data.phone&&!data.from){msg('addMsg','Vyplň aspoň telefon nebo odkud.',false);return;}
-  db.ref('contracts').push(data).then(function(){msg('addMsg','Smlouva je uložená.',true);}).catch(function(e){msg('addMsg','Uložení selhalo: '+e.message,false);});
-});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=2').catch(function(){});
+function rejectOrder(id){
+ var c=contractsCache[id];if(!c||!confirm('Opravdu odmítnout tuto objednávku? Zákazník uvidí, že byla zrušena.'))return;
+ var now=Date.now();var jobs=[db.ref('contracts/'+id).update({status:'cancelled',updatedAt:now})];
+ if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).update({status:'cancelled',updatedAt:now,location:null}));
+ Promise.all(jobs).catch(function(e){alert('Odmítnutí se nepodařilo: '+e.message);});
+}
+function setStage(id,status){
+ db.ref('contracts/'+id).update({status:status,updatedAt:Date.now()}).catch(function(e){alert('Změna stavu se nepodařila: '+e.message);});
+}
+function finishOrder(id){
+ var c=contractsCache[id];if(!c)return;var now=Date.now();
+ var jobs=[db.ref('contracts/'+id).update({status:'done',updatedAt:now})];
+ if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).update({status:'done',updatedAt:now,location:null}));
+ Promise.all(jobs).then(function(){var a=$('newOrderAlert');a.style.display='block';a.textContent='🏁 Objednávka '+(c.orderCode||'')+' je dokončená. GPS už zákazník nevidí.';}).catch(function(e){alert('Dokončení se nepodařilo: '+e.message);});
+}
+function deleteOrder(id){var c=contractsCache[id]||{};if(!confirm('Opravdu smazat tuto smlouvu/objednávku?'))return;var jobs=[db.ref('contracts/'+id).remove()];if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).remove());Promise.all(jobs).catch(function(e){alert('Smazání se nepodařilo: '+e.message);});}
+$('addBtn').addEventListener('click',function(){var data={name:$('cName').value.trim(),phone:$('cPhone').value.trim(),from:$('cFrom').value.trim(),to:$('cTo').value.trim(),date:$('cDate').value,time:$('cTime').value,price:Number($('cPrice').value)||0,note:$('cNote').value.trim(),status:'new',source:'ridic',createdAt:Date.now()};if(!data.phone&&!data.from){msg('addMsg','Vyplň aspoň telefon nebo odkud.',false);return;}db.ref('contracts').push(data).then(function(){msg('addMsg','Smlouva je uložená.',true);}).catch(function(e){msg('addMsg','Uložení selhalo: '+e.message,false);});});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=3').catch(function(){});
 </script>
 </body>
 </html>
