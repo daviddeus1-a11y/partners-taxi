@@ -74,8 +74,8 @@
     var input=document.getElementById('pt-chat-input');
     if(!input||!ev.target.contains(input))return;
     var text=(input.value||'').trim();
-    var m=text.match(/(\+?420)?[\s-]?(\d{3})[\s-]?(\d{3})[\s-]?(\d{3})/);
-    var looksOrder=m&&/(\bdo\b|\bz\b|objedn|test|nádraž|nadraz|letišt|letist)/i.test(text);
+    var m=text.match(/(\+420|00420|420)?[\s-]?(\d{3})[\s-]?(\d{3})[\s-]?(\d{3})/);
+    /* Chat povazuje za objednavku kazdou delsi zpravu s telefonem; zachytit vsechny, jinak puvodni saveOrder nesplni pravidla contracts (chybi trackingToken/orderCode a createdAt neni cislo). */   var looksOrder=m&&(text.length>15||/taxi|odvoz|objedn|test|jízda|jizda/i.test(text));
     if(!looksOrder)return;
     ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
     var phone=((m[1]?'+420 ':'')+m[2]+' '+m[3]+' '+m[4]);
