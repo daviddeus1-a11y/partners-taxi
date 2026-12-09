@@ -59,3 +59,22 @@ if(sug){ setTimeout(function(){ fixSuggest(); },100); }
 });
 setInterval(fixSuggest,500);
 </script>
+<div style="background:#0f0f0f;text-align:center;padding:10px 16px 14px"><a id="ridic-smlouvy-link" href="/ridic/" style="display:inline-block;margin-top:12px;font-size:11px;color:rgba(255,255,255,.4);text-decoration:none">Řidič – smlouvy</a></div>
+<script>
+(function(){
+var link=document.getElementById('ridic-smlouvy-link');
+if(!link)return;
+function place(){
+var footer=document.querySelector('footer');
+if(!footer)return;
+var target=footer.querySelector(':scope > div')||footer;
+if(link.parentNode!==target){
+var wrap=link.parentNode;
+target.appendChild(link);
+if(wrap&&!wrap.children.length&&wrap!==footer)wrap.remove();
+}
+}
+place();
+new MutationObserver(place).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
