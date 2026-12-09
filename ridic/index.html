@@ -278,7 +278,7 @@
     }
     if (code === "auth/too-many-requests") return "Příliš mnoho pokusů. Chvíli počkej a zkus to znovu.";
     if (code === "auth/network-request-failed") return "Není připojení k internetu.";
-    return "Přihlášení se nepodařilo. Zkus to prosím znovu.";
+    return "Přihlášení se nepodařilo (" + code + "). Zkus to prosím znovu.";
   }
 
   loginForm.addEventListener("submit", function (event) {
