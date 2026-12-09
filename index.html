@@ -78,3 +78,35 @@ place();
 new MutationObserver(place).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<script>
+(function(){
+  var day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return;
+  var config={apiKey:'AIzaSyBz6QyqFG1oJvIvdxLwEBJKwxgjHud7jU',databaseURL:'https://taxi-varnsdorf-774419608-default-rtdb.firebaseio.com',projectId:'taxi-varnsdorf-774419608'};
+  function count(fb){
+    try{
+      var app=null;
+      for(var i=0;i<fb.apps.length;i++){if(fb.apps[i].name==='siteStatsCounter')app=fb.apps[i];}
+      if(!app)app=fb.initializeApp(config,'siteStatsCounter');
+      fb.database(app).ref('siteStats/daily/'+day).set(fb.database.ServerValue.increment(1)).catch(function(){});
+    }catch(e){}
+  }
+  function load(){
+    var a=document.createElement('script');
+    a.src='https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js';a.async=true;
+    a.onload=function(){
+      var d=document.createElement('script');
+      d.src='https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js';d.async=true;
+      d.onload=function(){if(window.firebase)count(window.firebase);};
+      document.head.appendChild(d);
+    };
+    document.head.appendChild(a);
+  }
+  var tries=0;
+  (function wait(){
+    if(window.firebase&&window.firebase.database){count(window.firebase);return;}
+    if(++tries>40){load();return;}
+    setTimeout(wait,250);
+  })();
+})();
+</script>
