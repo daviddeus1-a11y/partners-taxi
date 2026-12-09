@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0a0a0a"/>
+  <rect x="24" y="24" width="464" height="464" rx="80" fill="none" stroke="#00e676" stroke-width="16"/>
+  <!-- taxi sign -->
+  <rect x="176" y="96" width="160" height="64" rx="16" fill="#00e676"/>
+  <text x="256" y="142" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="#000000" text-anchor="middle">TAXI</text>
+  <!-- car body -->
+  <path d="M96 320 L128 224 Q136 200 168 196 L344 196 Q376 200 384 224 L416 320 Z" fill="#00e676"/>
+  <rect x="80" y="312" width="352" height="56" rx="20" fill="#00e676"/>
+  <!-- windows -->
+  <path d="M160 216 L340 216 L362 280 L138 280 Z" fill="#0a0a0a"/>
+  <!-- wheels -->
+  <circle cx="152" cy="376" r="40" fill="#0a0a0a" stroke="#00e676" stroke-width="12"/>
+  <circle cx="360" cy="376" r="40" fill="#0a0a0a" stroke="#00e676" stroke-width="12"/>
+  <!-- headlights -->
+  <circle cx="120" cy="336" r="14" fill="#ffffff"/>
+  <circle cx="392" cy="336" r="14" fill="#ffffff"/>
+</svg>

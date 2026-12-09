@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>Řidič Partners Taxi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0a0a0a; color: #f2f2f2;
+    padding: 20px 16px 40px; max-width: 560px; margin: 0 auto;
+  }
+  h1 { font-size: 28px; font-weight: 900; letter-spacing: .02em; }
+  h1 .green { color: #00e676; }
+  .sub { color: #9e9e9e; margin: 6px 0 24px; font-size: 16px; }
+  .card {
+    background: #141414; border: 1px solid #26302a; border-radius: 20px;
+    padding: 22px 18px; margin-bottom: 18px;
+  }
+  label { display: block; font-size: 16px; font-weight: 700; margin: 14px 0 8px; }
+  label:first-child { margin-top: 0; }
+  input {
+    width: 100%; font-size: 20px; padding: 16px; border-radius: 14px;
+    border: 2px solid #333; background: #0d0d0d; color: #fff;
+  }
+  input:focus { outline: none; border-color: #00e676; }
+  button {
+    width: 100%; font-size: 22px; font-weight: 900; padding: 20px 16px;
+    border: none; border-radius: 16px; cursor: pointer; margin-top: 18px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:disabled { opacity: .45; cursor: default; }
+  .btn-green { background: #00e676; color: #000; }
+  .btn-dark { background: #1e1e1e; color: #f2f2f2; border: 2px solid #333; font-size: 18px; padding: 16px; }
+  .btn-toggle { font-size: 34px; padding: 38px 16px; border-radius: 22px; line-height: 1.25; }
+  .btn-toggle .small { display: block; font-size: 17px; font-weight: 700; opacity: .85; margin-top: 8px; }
+  .btn-offline { background: #1e1e1e; color: #ff5252; border: 3px solid #ff5252; }
+  .btn-online  { background: #00e676; color: #000; border: 3px solid #00e676; }
+  .error { color: #ff8a80; font-size: 17px; font-weight: 700; margin-top: 14px; min-height: 22px; }
+  .who { color: #9e9e9e; font-size: 15px; margin-bottom: 14px; word-break: break-all; }
+  .status-line { text-align: center; color: #9e9e9e; font-size: 15px; margin-top: 12px; min-height: 20px; }
+  h2 { font-size: 20px; font-weight: 900; margin-bottom: 12px; }
+  .contract {
+    border: 1px solid #26302a; border-radius: 14px; padding: 14px;
+    margin-bottom: 10px; background: #101010; font-size: 15px; line-height: 1.5;
+    word-break: break-word; white-space: pre-wrap;
+  }
+  .contract .when { color: #00e676; font-weight: 800; }
+  .empty { color: #9e9e9e; font-size: 16px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<h1>ŘIDIČ <span class="green">Partners Taxi</span></h1>
+<p class="sub">Přihlášení jen pro řidiče. Bez přihlášení aplikace nic nezapisuje.</p>
+
+<!-- Přihlášení -->
+<section id="loginCard" class="card hidden">
+  <form id="loginForm" autocomplete="on">
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" inputmode="email" required>
+    <label for="password">Heslo</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="loginBtn" type="submit" class="btn-green">Přihlásit se</button>
+    <p id="loginError" class="error" role="alert"></p>
+  </form>
+</section>
+
+<!-- Ovládání po přihlášení -->
+<section id="driverCard" class="hidden">
+  <div class="card">
+    <p class="who">Přihlášen: <span id="whoEmail"></span></p>
+    <button id="toggleBtn" type="button" class="btn-toggle btn-offline" disabled>
+      <span id="toggleTitle">Načítám stav…</span>
+      <span id="toggleHint" class="small"></span>
+    </button>
+    <p id="statusLine" class="status-line"></p>
+    <button id="logoutBtn" type="button" class="btn-dark">Odhlásit se</button>
+  </div>
+
+  <div class="card">
+    <h2>Poslední smlouvy / objednávky</h2>
+    <div id="contractsList"><p class="empty">Načítám…</p></div>
+    <button id="refreshBtn" type="button" class="btn-dark">Obnovit seznam</button>
+  </div>
+</section>
+
+<p id="bootMsg" class="status-line">Načítám aplikaci…</p>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // Stejná veřejná konfigurace jako web partners-taxi.cz.
+  // apiKey není tajná hodnota – přístup řídí Firebase Authentication + Realtime Database rules.
+  var firebaseConfig = {
+    apiKey: "AIzaSyBz6QyqFG1oJvIvdxLwEBJKwxgjHud7jU",
+    authDomain: "taxi-varnsdorf-774419608.firebaseapp.com",
+    databaseURL: "https://taxi-varnsdorf-774419608-default-rtdb.firebaseio.com",
+    projectId: "taxi-varnsdorf-774419608",
+    storageBucket: "taxi-varnsdorf-774419608.firebasestorage.app",
+    messagingSenderId: "60469387346",
+    appId: "1:60469387346:web:093754bb4b464edc9cbf8b"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  var auth = firebase.auth();
+  var db = firebase.database();
+
+  var loginCard = document.getElementById("loginCard");
+  var driverCard = document.getElementById("driverCard");
+  var loginForm = document.getElementById("loginForm");
+  var loginBtn = document.getElementById("loginBtn");
+  var loginError = document.getElementById("loginError");
+  var emailInput = document.getElementById("email");
+  var passwordInput = document.getElementById("password");
+  var whoEmail = document.getElementById("whoEmail");
+  var toggleBtn = document.getElementById("toggleBtn");
+  var toggleTitle = document.getElementById("toggleTitle");
+  var toggleHint = document.getElementById("toggleHint");
+  var statusLine = document.getElementById("statusLine");
+  var logoutBtn = document.getElementById("logoutBtn");
+  var contractsList = document.getElementById("contractsList");
+  var refreshBtn = document.getElementById("refreshBtn");
+  var bootMsg = document.getElementById("bootMsg");
+
+  var currentUser = null;
+  var isOnline = false;
+  var heartbeatTimer = null;
+  var busy = false;
+
+  function nowMs() { return Date.now(); }
+
+  function setStatus(text) { statusLine.textContent = text || ""; }
+
+  function renderToggle() {
+    toggleBtn.disabled = !currentUser || busy;
+    if (isOnline) {
+      toggleBtn.className = "btn-toggle btn-online";
+      toggleTitle.textContent = "🟢 ONLINE – PŘIJÍMÁM";
+      toggleHint.textContent = "Klepni pro OFFLINE";
+    } else {
+      toggleBtn.className = "btn-toggle btn-offline";
+      toggleTitle.textContent = "🔴 OFFLINE – NEAKTIVNÍ";
+      toggleHint.textContent = "Klepni pro ONLINE";
+    }
+  }
+
+  // Zápis stavu – volá se VÝHRADNĚ pro přihlášeného uživatele.
+  function writeState(online) {
+    if (!currentUser) return Promise.reject(new Error("not-signed-in"));
+    var t = nowMs();
+    var updates = {};
+    updates["driver_online"] = online === true;
+    updates["presence/driver"] = { isOnline: online === true, lastSeen: t, heartbeat: t };
+    updates["driver_status"] = { online: online === true, isOnline: online === true, lastSeen: t };
+    return db.ref().update(updates);
+  }
+
+  function writeHeartbeat() {
+    if (!currentUser || !isOnline) return;
+    var t = nowMs();
+    var updates = {};
+    updates["presence/driver/heartbeat"] = t;
+    updates["presence/driver/lastSeen"] = t;
+    updates["driver_status/lastSeen"] = t;
+    db.ref().update(updates).catch(function () {
+      setStatus("Heartbeat se nepodařilo zapsat. Zkontroluj připojení.");
+    });
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat();
+    heartbeatTimer = setInterval(writeHeartbeat, 30000);
+  }
+  function stopHeartbeat() {
+    if (heartbeatTimer !== null) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+  }
+
+  function setOnline(online) {
+    if (!currentUser || busy) return;
+    busy = true; renderToggle();
+    writeState(online).then(function () {
+      isOnline = online === true;
+      if (isOnline) { startHeartbeat(); setStatus("Jsi ONLINE. Web ukazuje dostupnost."); }
+      else { stopHeartbeat(); setStatus("Jsi OFFLINE."); }
+    }).catch(function () {
+      setStatus("Stav se nepodařilo zapsat. Zkontroluj připojení a zkus to znovu.");
+    }).then(function () {
+      busy = false; renderToggle();
+    });
+  }
+
+  toggleBtn.addEventListener("click", function () { setOnline(!isOnline); });
+
+  function formatWhen(value) {
+    var n = Number(value);
+    if (!isFinite(n) || n <= 0) return "";
+    var d = new Date(n < 100000000000 ? n * 1000 : n);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleString("cs-CZ");
+  }
+
+  // Bezpečné vykreslení: jen textContent, žádný innerHTML s daty z databáze.
+  function renderContracts(items) {
+    contractsList.textContent = "";
+    if (!items.length) {
+      var empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "Zatím tu nejsou žádné záznamy.";
+      contractsList.appendChild(empty);
+      return;
+    }
+    items.forEach(function (item) {
+      var box = document.createElement("div");
+      box.className = "contract";
+      var v = item.value || {};
+      var when = formatWhen(v.createdAt || v.timestamp || v.time || v.ts);
+      if (when) {
+        var whenEl = document.createElement("div");
+        whenEl.className = "when";
+        whenEl.textContent = when;
+        box.appendChild(whenEl);
+      }
+      var lines = [];
+      Object.keys(v).forEach(function (key) {
+        var val = v[key];
+        if (val === null || typeof val === "object") return;
+        lines.push(key + ": " + String(val));
+      });
+      var body = document.createElement("div");
+      body.textContent = lines.length ? lines.join("\n") : "(prázdný záznam)";
+      box.appendChild(body);
+      contractsList.appendChild(box);
+    });
+  }
+
+  function loadContracts() {
+    if (!currentUser) return;
+    contractsList.textContent = "";
+    var loading = document.createElement("p");
+    loading.className = "empty";
+    loading.textContent = "Načítám…";
+    contractsList.appendChild(loading);
+    db.ref("contracts").limitToLast(20).once("value").then(function (snap) {
+      var items = [];
+      snap.forEach(function (child) {
+        items.push({ key: child.key, value: child.val() });
+      });
+      items.reverse(); // nejnovější nahoře
+      renderContracts(items);
+    }).catch(function () {
+      contractsList.textContent = "";
+      var err = document.createElement("p");
+      err.className = "empty";
+      err.textContent = "Záznamy se nepodařilo načíst.";
+      contractsList.appendChild(err);
+    });
+  }
+
+  refreshBtn.addEventListener("click", loadContracts);
+
+  function friendlyAuthError(err) {
+    var code = err && err.code ? err.code : "";
+    if (code === "auth/invalid-email") return "E-mail nemá správný tvar.";
+    if (code === "auth/user-not-found" || code === "auth/wrong-password" ||
+        code === "auth/invalid-credential" || code === "auth/invalid-login-credentials") {
+      return "Špatný e-mail nebo heslo.";
+    }
+    if (code === "auth/too-many-requests") return "Příliš mnoho pokusů. Chvíli počkej a zkus to znovu.";
+    if (code === "auth/network-request-failed") return "Není připojení k internetu.";
+    return "Přihlášení se nepodařilo. Zkus to prosím znovu.";
+  }
+
+  loginForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    loginError.textContent = "";
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Přihlašuju…";
+    auth.signInWithEmailAndPassword(emailInput.value.trim(), passwordInput.value)
+      .catch(function (err) { loginError.textContent = friendlyAuthError(err); })
+      .then(function () {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Přihlásit se";
+        passwordInput.value = "";
+      });
+  });
+
+  logoutBtn.addEventListener("click", function () {
+    stopHeartbeat();
+    // Před odhlášením ještě zapsat OFFLINE, ať web neukazuje falešné ONLINE.
+    var finish = function () { auth.signOut(); };
+    if (currentUser && isOnline) {
+      writeState(false).then(finish, finish);
+    } else {
+      finish();
+    }
+  });
+
+  auth.onAuthStateChanged(function (user) {
+    currentUser = user;
+    bootMsg.classList.add("hidden");
+    if (user) {
+      loginCard.classList.add("hidden");
+      driverCard.classList.remove("hidden");
+      whoEmail.textContent = user.email || "";
+      // Načíst aktuální stav, ať tlačítko ukazuje pravdu.
+      db.ref("driver_online").once("value").then(function (snap) {
+        isOnline = snap.val() === true;
+        if (isOnline) { startHeartbeat(); setStatus("Jsi ONLINE."); }
+        else { setStatus("Jsi OFFLINE."); }
+        renderToggle();
+      }).catch(function () {
+        isOnline = false; renderToggle();
+      });
+      loadContracts();
+    } else {
+      stopHeartbeat();
+      isOnline = false;
+      driverCard.classList.add("hidden");
+      loginCard.classList.remove("hidden");
+      renderToggle();
+    }
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () { /* PWA cache není podmínkou funkce */ });
+    });
+  }
+})();
+</script>
+</body>
+</html>
