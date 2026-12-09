@@ -57,7 +57,7 @@
     trackingTimer=setInterval(poll,5000);
   }
   function randomToken(){var a=new Uint8Array(24);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2);}).join('');}
-  function sendOrderEmail(o,code){return fetch('https://formsubmit.co/ajax/'+ORDER_EMAIL,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({name:o.name||'Objednávka z webu Partners Taxi',_subject:'Objednávka z webu '+code+' – aplikace Řidič není aktivní',Kod:code,ODKUD:o.from||'',KAM:o.to||'',Trasa:o.route||o.text||'',Telefon:o.phone||'',Zprava:o.text||'',Zdroj:o.source||'',Cas:new Date().toLocaleString('cs-CZ'),Poznamka:'Aplikace Řidič není aktivní. Zákazník byl vyzván, aby objednávku potvrdil telefonicky na 774 419 608.',_template:'table',_captcha:'false'})}).then(function(r){if(!r.ok)throw new Error('email');return r.json().catch(function(){return {};});}).then(function(d){if(d&&(d.success===false||d.success==='false'))throw new Error('email');return true;});} function showEmailNotice(code){var p=ensurePanel();p.style.borderColor='#ef4444';p.style.background='#450a0a';p.innerHTML='📧 Objednávka <b>'+esc(code)+'</b> byla odeslána e-mailem na <b>'+ORDER_EMAIL+'</b>, protože aplikace Řidič není aktivní.<br><b>⚠️ Objednávka musí být potvrzena telefonicky na <a style="color:#fca5a5;font-weight:800" href="tel:+420774419608">774 419 608</a>.</b> Prosím zavolejte na toto číslo, jinak objednávka neplatí.';} function createOrder(o){
+  function sendOrderEmail(o,code){return fetch('https://formsubmit.co/ajax/'+ORDER_EMAIL,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({name:o.name||'Objednávka z webu Partners Taxi',_subject:'Objednávka z webu '+code+' – '+(o.name||'')+' – tel. '+(o.phone||'')+' – aplikace Řidič není aktivní',Kod:code,Jmeno_cestujiciho:o.name||'',Telefon_cestujiciho:o.phone||'',ODKUD:o.from||'',KAM:o.to||'',Trasa:o.route||o.text||'',Telefon:o.phone||'',Zprava:o.text||'',Zdroj:o.source||'',Cas:new Date().toLocaleString('cs-CZ'),Poznamka:'Aplikace Řidič není aktivní. Zákazník byl vyzván, aby objednávku potvrdil telefonicky na 774 419 608.',_template:'table',_captcha:'false'})}).then(function(r){if(!r.ok)throw new Error('email');return r.json().catch(function(){return {};});}).then(function(d){if(d&&(d.success===false||d.success==='false'))throw new Error('email');return true;});} function showEmailNotice(code){var p=ensurePanel();p.style.borderColor='#ef4444';p.style.background='#450a0a';p.innerHTML='📧 Objednávka <b>'+esc(code)+'</b> byla odeslána e-mailem na <b>'+ORDER_EMAIL+'</b>, protože aplikace Řidič není aktivní.<br><b>⚠️ Objednávka musí být potvrzena telefonicky na <a style="color:#fca5a5;font-weight:800" href="tel:+420774419608">774 419 608</a>.</b> Prosím zavolejte na toto číslo, jinak objednávka neplatí.';} function createOrder(o){
     var token=randomToken();
     var code='PT-'+Math.floor(100000+Math.random()*900000);
     var now=Date.now(); return fetchDriverActive().then(function(active){if(!active){return sendOrderEmail(o,code).then(function(){showEmailNotice(code);return {code:code,via:'email'};});}
@@ -81,12 +81,12 @@
     var phone=((m[1]?'+420 ':'')+m[2]+' '+m[3]+' '+m[4]);
     input.value='';
     chatMsg(text,'pt-user');
-    chatMsg('Odesílám objednávku…','pt-bot');
-    createOrder({phone:phone,route:text,text:text,source:'web-chat'})
+    var name=passengerName();if(!name){chatMsg('Prosím vyplňte pole Jméno cestujícího nad chatem a objednávku odešlete znovu. Objednávka musí ukazovat jméno i telefon cestujícího.','pt-bot');var nf=document.getElementById('pt-chat-name');if(nf)nf.focus();return;}chatMsg('Odesílám objednávku…','pt-bot');
+    createOrder({name:name,phone:phone,route:text,text:'Jméno cestujícího: '+name+', telefon: '+phone+', objednávka: '+text,source:'web-chat'})
       .then(function(res){if(res.via==='email'){chatMsg('Objednávka '+res.code+' byla odeslána e-mailem na doprava@partners-taxi.cz, protože aplikace Řidič není aktivní. ⚠️ Objednávka musí být potvrzena telefonicky na 774 419 608 – prosím zavolejte na toto číslo, jinak objednávka neplatí.','pt-bot');return;}chatMsg('Objednávka '+res.code+' byla odeslána řidiči a čeká na jeho potvrzení. Zatím není potvrzená. Až ji David v aplikaci Řidič potvrdí tlačítkem „Potvrdit objednávku“, uvidíte zde potvrzení i GPS auta. Odkaz na sledování máte vlevo dole.','pt-bot');})
       .catch(function(){chatMsg('Objednávku se nepodařilo odeslat. Prosím volejte 774 419 608.','pt-bot');});
   },true);
-  function ensureOnlineButton(){
+  function passengerName(){var a=document.getElementById('pt-passenger-name'),b=document.getElementById('pt-chat-name');return ((a&&a.value.trim())||(b&&b.value.trim())||'');}function makeNameField(id,css){var w=el('div',id+'-wrap',css);var l=el('label',null,'display:block;margin:0 0 6px;font:700 11px system-ui,sans-serif;letter-spacing:.08em;color:#d97706');l.htmlFor=id;l.textContent='JMÉNO CESTUJÍCÍHO *';var i=el('input',id,'display:block;width:100%;box-sizing:border-box;padding:13px 15px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:#111;color:#fff;font:inherit;outline:none');i.type='text';i.name='jmeno_cestujiciho';i.placeholder='Jméno cestujícího *';i.setAttribute('aria-label','Jméno cestujícího');i.autocomplete='name';i.required=true;i.addEventListener('input',function(){var o=document.getElementById(id==='pt-passenger-name'?'pt-chat-name':'pt-passenger-name');if(o&&o.value!==i.value)o.value=i.value;});w.appendChild(l);w.appendChild(i);return w;}function ensureNameFields(){if(!document.getElementById('pt-passenger-name')){var inputs=Array.prototype.filter.call(document.querySelectorAll('input'),function(x){return x.offsetParent!==null&&!/pt-chat/.test(x.id||'');});var phone=inputs[2];if(phone){var anchor=phone.parentElement&&phone.parentElement.querySelectorAll('input').length===1?phone.parentElement:phone;anchor.after(makeNameField('pt-passenger-name','display:block;width:100%;box-sizing:border-box;grid-column:1/-1;margin:10px 0'));}}if(!document.getElementById('pt-chat-name')){var ci=document.getElementById('pt-chat-input');if(ci){var form=ci.closest?ci.closest('form'):ci.parentElement;if(form&&form.parentElement)form.parentElement.insertBefore(makeNameField('pt-chat-name','display:block;box-sizing:border-box;margin:8px 12px'),form);}}}function ensureOnlineButton(){
     if(document.getElementById('pt-online-order'))return;
     var links=document.querySelectorAll('a[href^="tel:"]'),target=null;
     for(var i=0;i<links.length;i++){if(/Objednat telefonicky/i.test(links[i].textContent||'')){target=links[i];break;}}
@@ -95,20 +95,20 @@
     btn.type='button';btn.textContent='Odeslat objednávku online';
     target.parentNode.insertBefore(btn,target.nextSibling);updateOrderButton();
     btn.addEventListener('click',function(){
-      var inputs=Array.prototype.filter.call(document.querySelectorAll('input'),function(x){return x.offsetParent!==null&&!/pt-chat/.test(x.id||'');});
+      var inputs=Array.prototype.filter.call(document.querySelectorAll('input'),function(x){return x.offsetParent!==null&&x.id!=='pt-passenger-name'&&!/pt-chat/.test(x.id||'');});
       var from=inputs[0]?inputs[0].value.trim():'';
       var to=inputs[1]?inputs[1].value.trim():'';
       var phone=inputs[2]?inputs[2].value.trim():'';
-      if(!from||!to||phone.replace(/\D/g,'').length<9){alert('Vyplňte prosím ODKUD, KAM a svůj telefon, nebo volejte 774 419 608.');return;}
+      var name=passengerName();if(!name||!from||!to||phone.replace(/\D/g,'').length<9){alert('Vyplňte prosím jméno cestujícího, ODKUD, KAM a svůj telefon, nebo volejte 774 419 608.');var nf=document.getElementById('pt-passenger-name');if(!name&&nf)nf.focus();return;}
       btn.disabled=true;btn.dataset.sent='1';btn.textContent='Odesílám objednávku… (může to chvíli trvat)';
-      createOrder({phone:phone,from:from,to:to,route:from+' → '+to,text:from+' → '+to+', tel. '+phone,source:'web-form'})
+      createOrder({name:name,phone:phone,from:from,to:to,route:from+' → '+to,text:'Jméno cestujícího: '+name+', telefon: '+phone+', '+from+' → '+to,source:'web-form'})
         .then(function(res){btn.dataset.sent='1';btn.textContent=res.via==='email'?'Odesláno e-mailem ('+res.code+') – potvrďte telefonicky na 774 419 608':'Odesláno ('+res.code+') – čeká na potvrzení řidiče';})
         .catch(function(){btn.disabled=false;btn.textContent='Odeslání selhalo – volejte 774 419 608';});
     });
   }
   function init(){
     ensureBanner();loadStatus();setInterval(loadStatus,15000);
-    ensureOnlineButton();setInterval(ensureOnlineButton,2000);
+    ensureNameFields();ensureOnlineButton();setInterval(function(){ensureNameFields();ensureOnlineButton();},2000);
     var token=new URLSearchParams(location.search).get('objednavka');
     if(token)showTracking(token);
   }
