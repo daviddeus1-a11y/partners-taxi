@@ -200,7 +200,7 @@ function actionButtons(c,id){
  return main+'<div class="row">'+small+call+'</div><button class="btn-green" type="button" data-action="sms" data-id="'+esc(id)+'">📱 Odeslat SMS smlouvu</button><button class="btn-dark" type="button" data-action="print" data-id="'+esc(id)+'">🖨️ Tisk / PDF smlouvy</button>';
 }
 function renderContracts(){var hasNew=Object.keys(contractsCache||{}).some(function(id){var s=(contractsCache[id]||{}).status;return s==='new'||s==='nova';});if(!hasNew){stopSiren();var b=$('orderBanner');if(b)b.classList.add('hidden');}
- var ids=Object.keys(contractsCache).filter(function(id){return contractsCache[id].type!=='coupon';}).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
+ var ids=Object.keys(contractsCache).filter(function(id){try{return !JSON.parse(contractsCache[id].note||'{}').coupon;}catch(e){return true;}}).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
  if(!ids.length){$('contracts').innerHTML='<p class="muted">Zatím žádné smlouvy ani objednávky.</p>';renderFlow();return;}
  $('contracts').innerHTML=ids.map(function(id){
   var c=contractsCache[id]||{};var route=c.route||c.text||c.message||((c.from||'')+(c.to?' → '+c.to:''));var isNew=c.status==='new'||c.status==='nova';
@@ -249,15 +249,17 @@ var couponsCache={};
 function couponMsg(t,ok){var e=document.getElementById('couponMsg');e.textContent=t;e.className='msg '+(ok?'ok':'err');}
 function newCoupon(v){if(!currentUser){couponMsg('Nejdřív se přihlas.',false);return;}
  var code='PT-'+Math.random().toString(36).slice(2,6).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase();
- db.ref('contracts/coupon-'+code).set({type:'coupon',status:'coupon',code:code,value:v,balance:v,price:Math.round(v*0.9),active:false,createdAt:Date.now(),history:[]}).then(function(){couponMsg('Kupón '+code+' vytvořen. Vytiskni ho, aktivuj až po prodeji.',true);printCoupon(code);}).catch(function(e){couponMsg('Nepodařilo se uložit: '+e.message,false);});}
+ db.ref('contracts').push({name:code,from:'Kupón',to:'Partners Taxi',route:'Dárkový kupón '+v+' Kč',date:new Date().toLocaleDateString('cs-CZ'),time:new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}),price:v,note:JSON.stringify({coupon:true,code:code,value:v,balance:v,active:false,history:[]}),status:'done',source:'ridic',orderCode:code,createdAt:Date.now()}).then(function(){couponMsg('Kupón '+code+' vytvořen. Vytiskni ho, aktivuj až po prodeji.',true);printCoupon(code);}).catch(function(e){couponMsg('Nepodařilo se uložit: '+e.message,false);});}
 function printCoupon(code){var c=couponsCache[code];if(!c)return;
  document.getElementById('couponPrint').innerHTML='<div style="border:3px solid #22c55e;border-radius:18px;padding:20px;background:linear-gradient(135deg,#052e16,#000);color:#fff;display:flex;justify-content:space-between;gap:16px;margin-top:12px"><div><h2 style="color:#22c55e;margin:0">Partners Taxi Varnsdorf</h2><p>DÁRKOVÝ KUPÓN na předplacené jízdy</p><div style="font-size:44px;font-weight:bold">'+c.value+' Kč</div><div style="color:#facc15;font-size:20px">Nákupní cena '+c.price+' Kč</div><p>Telefon 774 419 608 • partners-taxi.cz<br>Zůstatek se odečítá po jízdách. Neplatí pro Bolt.</p><p style="font-family:monospace">Kód: '+c.code+'</p></div><div id="couponQr" style="background:#fff;padding:8px;border-radius:10px;height:166px"></div></div><button type="button" onclick="window.print()" style="margin-top:10px">🖨️ Tisk kupónu</button>';
  new QRCode(document.getElementById('couponQr'),{text:'PARTNERS-TAXI-KUPON:'+c.code+':'+c.value,width:150,height:150});}
-function activateCoupon(code){db.ref('contracts/coupon-'+code).update({active:true,activatedAt:Date.now()}).then(function(){couponMsg('Kupón '+code+' je aktivní.',true);});}
+function couponKey(code){var k=null;Object.keys(contractsCache).forEach(function(id){var c=contractsCache[id];try{var n=JSON.parse(c.note||'{}');if(n.coupon&&n.code===code)k=id;}catch(e){}});return k;}
+function saveCoupon(code,data){var k=couponKey(code);if(!k)return Promise.reject(new Error('kupón nenalezen'));return db.ref('contracts/'+k).update({note:JSON.stringify(data)});}
+function activateCoupon(code){var c=couponsCache[code];c.active=true;saveCoupon(code,c).then(function(){couponMsg('Kupón '+code+' je aktivní.',true);});}
 function deductCoupon(code){var c=couponsCache[code];var amt=parseInt(prompt('Cena jízdy v Kč? Zůstatek: '+c.balance+' Kč'),10);if(!amt||amt<=0)return;
  if(amt>c.balance){couponMsg('Cena je vyšší než zůstatek '+c.balance+' Kč. Zbytek doplatí zákazník hotově.',false);amt=c.balance;}
  var hist=c.history||[];hist.push({at:Date.now(),amount:amt});
- db.ref('contracts/coupon-'+code).update({balance:c.balance-amt,history:hist}).then(function(){couponMsg('Odečteno '+amt+' Kč. Nový zůstatek: '+(c.balance-amt)+' Kč.',true);});}
+ c.balance=c.balance-amt;c.history=hist;saveCoupon(code,c).then(function(){couponMsg('Odečteno '+amt+' Kč. Nový zůstatek: '+c.balance+' Kč.',true);});}
 function findCoupon(raw){var code=String(raw||'').trim().toUpperCase();var m=code.match(/PT-[A-Z0-9]+/);if(m)code=m[0];
  var c=couponsCache[code];if(!c){couponMsg('❌ Kupón nenalezen – není pravý nebo neexistuje.',false);return;}
  if(!c.active){couponMsg('⚠️ Kupón '+code+' není aktivní. Aktivuj ho až po prodeji.',false);return;}
@@ -271,7 +273,7 @@ function scanCoupon(){var v=document.getElementById('couponVideo');
 function renderCoupons(){var ids=Object.keys(couponsCache).sort(function(a,b){return (couponsCache[b].createdAt||0)-(couponsCache[a].createdAt||0);});
  document.getElementById('couponsList').innerHTML=ids.length?ids.map(function(code){var c=couponsCache[code];
   return '<div style="border:1px solid #333;border-radius:12px;padding:10px;margin-top:8px"><b>'+c.code+'</b> · '+c.value+' Kč · zůstatek <b>'+c.balance+' Kč</b> · '+(c.active?'✅ aktivní':'⏸ neaktivní')+'<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" onclick="printCoupon(\''+c.code+'\')">🖨️ Tisk</button>'+(c.active?'':'<button type="button" onclick="activateCoupon(\''+c.code+'\')">Prodáno – aktivovat</button>')+(c.active&&c.balance>0?'<button type="button" onclick="deductCoupon(\''+c.code+'\')">Odečíst jízdu</button>':'')+'</div></div>';}).join(''):'<p class="muted">Zatím žádné kupóny.</p>';}
-setInterval(function(){if(currentUser&&!window._couponsLoaded){window._couponsLoaded=true;db.ref('contracts').on('value',function(s){var all=s.val()||{};couponsCache={};Object.keys(all).forEach(function(k){if(all[k]&&all[k].type==='coupon')couponsCache[all[k].code]=all[k];});renderCoupons();},function(e){couponMsg('Kupóny se nepodařilo načíst: '+e.message,false);});}},1000);
+setInterval(function(){if(currentUser&&!window._couponsLoaded){window._couponsLoaded=true;db.ref('contracts').on('value',function(s){var all=s.val()||{};couponsCache={};Object.keys(all).forEach(function(k){try{var n=JSON.parse(all[k].note||'{}');if(n.coupon)couponsCache[n.code]=n;}catch(e){}});renderCoupons();},function(e){couponMsg('Kupóny se nepodařilo načíst: '+e.message,false);});}},1000);
 </script>
 </body>
 </html>
