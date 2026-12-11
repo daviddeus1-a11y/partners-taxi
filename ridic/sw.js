@@ -1,6 +1,6 @@
 // Service worker PWA „Řidič Partners Taxi“.
 // Cachuje jen vlastní statické soubory aplikace. Data z Firebase se nikdy necachují.
-var CACHE_NAME = "ridic-partners-taxi-v4";
+var CACHE_NAME = "ridic-partners-taxi-v5-20261211";
 var APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", function (event) {
@@ -27,7 +27,7 @@ self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) {
     return;
   }
-  event.respondWith(
+  if(event.request.mode==="navigate"||url.pathname.endsWith("/ridic/")||url.pathname.endsWith("index.html")){event.respondWith(fetch(event.request).then(function(response){var copy=response.clone();caches.open(CACHE_NAME).then(function(cache){cache.put(event.request,copy);});return response;}).catch(function(){return caches.match(event.request);}));return;}event.respondWith(
     caches.match(event.request).then(function (cached) {
       var network = fetch(event.request).then(function (response) {
         if (response && response.ok) {
