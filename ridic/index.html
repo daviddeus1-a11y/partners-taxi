@@ -81,12 +81,12 @@ html,body{overflow-x:hidden;max-width:100%}img,iframe,video{max-width:100%}.guid
 <p class="muted">Přehled všech objednávek. Aktuální jízda se ovládá hlavně v okně nad mapou nahoře.</p>
 <div id="contracts"><p class="muted">Načítám…</p></div>
 </section>
-<section class="card"><h2>🎁 Dárkové kupóny</h2>
+<section class="card"><details><summary style="font-size:22px;font-weight:bold;cursor:pointer">🎁 Dárkové kupóny (rozbalit)</summary>
 <p class="muted">Hodnoty 1 000 / 1 500 / 2 000 Kč, prodej za 90 % ceny. Kupón platí až po aktivaci.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="newCoupon(1000)">Nový 1 000 Kč</button><button type="button" onclick="newCoupon(1500)">Nový 1 500 Kč</button><button type="button" onclick="newCoupon(2000)">Nový 2 000 Kč</button></div>
 <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="scanCoupon()">📷 Skenovat QR kupónu</button><input id="couponCode" placeholder="nebo zadej kód PT-…" style="flex:1;min-width:160px"><button type="button" onclick="findCoupon(document.getElementById('couponCode').value)">Ověřit</button></div>
 <video id="couponVideo" class="hidden" style="width:100%;border-radius:12px;margin-top:10px" playsinline></video>
-<div id="couponMsg" class="msg" role="status"></div><div id="couponsList"></div><div id="couponPrint"></div></section>
+<div id="couponMsg" class="msg" role="status"></div><div id="couponsList" style="max-height:320px;overflow:auto"></div><div id="couponPrint"></div></details></section>
 <section class="card">
 <h2>Ruční smlouva / objednávka</h2>
 <label>Zákazník (automaticky)</label><div id="cCustomer" class="readonlyBox">Zákazník 1 / přepravní smlouva č. S001</div><button id="routeBtn" class="routeBtn" type="button">🗺️ Vybrat trasu / ceník</button><div id="routeBox" class="hidden"></div>
