@@ -308,5 +308,125 @@ function renderCoupons(){var ids=Object.keys(couponsCache).filter(function(code)
  document.getElementById('couponsList').innerHTML=ids.length?ids.map(function(code){var c=couponsCache[code];
   return '<div style="border:1px solid #333;border-radius:12px;padding:10px;margin-top:8px"><b>'+c.code+'</b> · '+c.value+' Kč · zůstatek <b>'+c.balance+' Kč</b> · kontrola '+c.check+' · '+(c.active?'✅ aktivní':'⏸ neaktivní')+'<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" onclick="printCoupon(\''+c.code+'\')">🖨️ Tisk</button>'+(c.active?'':'<button type="button" onclick="activateCoupon(\''+c.code+'\')">Prodáno – aktivovat</button>')+(c.active&&c.balance>0?'<button type="button" onclick="deductCoupon(\''+c.code+'\')">Odečíst jízdu</button>':'')+'</div></div>';}).join(''):'<p class="muted">Zatím žádné nové kupóny s razítkem. Staré kupóny jsou skryté a neplatné.</p>';}
 </script>
+<script>
+/* Noční e-mailová záloha smluv (schválil David)
+   - kolem 00:05 odešle přehled smluv předchozího dne na doprava@partners-taxi.cz
+   - když telefon v noci není online nebo aplikace neběží, záloha se odešle
+     při prvním otevření aplikace (kontrola při startu, po přihlášení,
+     při návratu online i každou půlminutu)
+   - den bez smluv se neposílá (prázdný e-mail nechodí)
+   - odeslané dny si telefon pamatuje v localStorage, aby se nic neposlalo dvakrát
+   - zkušební záloha: otevřít aplikaci s ?zaloha-test=1 – pošle dnešní přehled
+     (když dnes ještě žádná smlouva není, poslední den se smlouvami),
+     označený jako zkušební; řádnou noční zálohu tím neruší */
+(function(){
+var BACKUP_TO='doprava@partners-taxi.cz';
+var LS_SENT='ptNightBackupSentV1';
+var LS_FROM='ptNightBackupFromV1';
+var sending=false,lastTry=0,testDone=false;
+function pad(n){return (n<10?'0':'')+n;}
+function dayKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function czDay(key){var p=key.split('-');return (+p[2])+'.'+(+p[1])+'.'+p[0];}
+function addDays(key,n){var p=key.split('-');return dayKey(new Date(+p[0],+p[1]-1,+p[2]+n));}
+function kc(n){return n.toLocaleString('cs-CZ',{maximumFractionDigits:2})+' Kč';}
+function contractDay(c){
+  var s=String((c&&c.date)||'').trim(),m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m)return m[1]+'-'+m[2]+'-'+m[3];
+  m=s.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+  if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);
+  if(c&&c.createdAt){var d=new Date(c.createdAt);if(!isNaN(d.getTime()))return dayKey(d);}
+  return '';
+}
+function isCoupon(c){
+  if(!c)return true;
+  if(c.coupon||c.from==='Kupón')return true;
+  try{var n=JSON.parse(c.note||'');return !!(n&&n.coupon);}catch(e){return false;}
+}
+function timeMin(t){var m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):9999;}
+function rowsFor(key){
+  var rows=[],cache=(typeof contractsCache==='object'&&contractsCache)?contractsCache:{};
+  Object.keys(cache).forEach(function(id){
+    var c=cache[id];
+    if(!c||contractDay(c)!==key||isCoupon(c))return;
+    var st=String(c.status||'').toLowerCase();
+    if(st.indexOf('zrus')>-1||st.indexOf('cancel')>-1)return;
+    var price=parseFloat(String(c.price==null?'':c.price).replace(/\s/g,'').replace(',','.'))||0;
+    var dest=(typeof destination==='function')?destination(c):(c.to||'');
+    rows.push({num:c.orderCode||id,time:c.time||'',route:[c.from||'',dest||''].filter(Boolean).join(' → '),price:price,created:c.createdAt||0});
+  });
+  rows.sort(function(a,b){return (timeMin(a.time)-timeMin(b.time))||(a.created-b.created);});
+  return rows;
+}
+function sentMap(){try{return JSON.parse(localStorage.getItem(LS_SENT)||'{}')||{};}catch(e){return {};}}
+function markSent(key){var m=sentMap();m[key]=Date.now();try{localStorage.setItem(LS_SENT,JSON.stringify(m));}catch(e){}}
+function sendDay(key,isTest){
+  var rows=rowsFor(key);
+  if(!rows.length||sending)return Promise.resolve(false);
+  sending=true;lastTry=Date.now();
+  var total=0;
+  var payload={_subject:(isTest?'ZKUŠEBNÍ záloha smluv ':'Záloha smluv ')+czDay(key)+' – Partners Taxi',_template:'table',_captcha:'false','Datum':czDay(key)};
+  if(isTest)payload['Poznámka']='Zkušební záloha – řádná noční záloha přijde kolem půlnoci.';
+  rows.forEach(function(r,i){total+=r.price;payload[(i+1)+'. '+r.num]=(r.time||'—')+' | '+r.route+' | '+kc(r.price);});
+  payload['Počet smluv']=rows.length;
+  payload['Celkem']=kc(total);
+  return fetch('https://formsubmit.co/ajax/'+BACKUP_TO,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify(payload)
+  }).then(function(r){return r.json().catch(function(){return {};}).then(function(j){
+    var ok=r.ok&&(j.success===true||j.success==='true');
+    if(ok&&!isTest)markSent(key);
+    return ok;
+  });}).catch(function(){return false;}).then(function(ok){sending=false;return ok;});
+}
+function ready(){
+  return typeof currentUser!=='undefined'&&!!currentUser
+    &&typeof initialLoaded!=='undefined'&&!!initialLoaded
+    &&navigator.onLine!==false;
+}
+function checkDue(){
+  if(sending||!ready())return;
+  if(Date.now()-lastTry<60000)return;
+  var today=dayKey(new Date()),from=null;
+  try{from=localStorage.getItem(LS_FROM);}catch(e){}
+  if(!from){from=addDays(today,-1);try{localStorage.setItem(LS_FROM,from);}catch(e){}}
+  var start=addDays(today,-7);
+  if(from>start)start=from;
+  var sent=sentMap(),due=[];
+  for(var d=start;d<today;d=addDays(d,1)){if(!sent[d]&&rowsFor(d).length)due.push(d);}
+  (function next(i){if(i<due.length)sendDay(due[i],false).then(function(ok){if(ok)next(i+1);});})(0);
+}
+function banner(msg){
+  var el=document.createElement('div');
+  el.textContent=msg;
+  el.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#14532d;color:#fff;padding:14px;border-radius:12px;font:600 15px system-ui;text-align:center';
+  document.body.appendChild(el);
+  setTimeout(function(){el.remove();},12000);
+}
+function testBackup(){
+  if(testDone||sending||!ready())return;
+  var today=dayKey(new Date()),key='';
+  for(var i=0;i<7;i++){var d=addDays(today,-i);if(rowsFor(d).length){key=d;break;}}
+  testDone=true;
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  if(!key){banner('Zkušební záloha neodeslána – za poslední týden tu nejsou žádné smlouvy, prázdný e-mail neposíláme.');return;}
+  sendDay(key,true).then(function(ok){
+    banner(ok?('✅ Zkušební záloha smluv za '+czDay(key)+' odeslána na '+BACKUP_TO):'❌ Zkušební zálohu se nepodařilo odeslat, zkus to prosím znovu.');
+  });
+}
+window.ptZalohaTest=function(){testDone=false;testBackup();};
+function scheduleMidnight(){
+  var now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,5,0);
+  setTimeout(function(){checkDue();scheduleMidnight();},Math.max(1000,next-now));
+}
+var isTest=/[?&]zaloha-test=1/.test(location.search);
+function tick(){checkDue();if(isTest)testBackup();}
+setInterval(tick,30000);
+window.addEventListener('online',tick);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});
+scheduleMidnight();
+setTimeout(tick,3000);
+})();
+</script>
 </body>
 </html>
