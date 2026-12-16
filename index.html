@@ -60,6 +60,30 @@ if(sug){ setTimeout(function(){ fixSuggest(); },100); }
 setInterval(fixSuggest,500);
 </script>
 <div style="background:#0f0f0f;text-align:center;padding:10px 16px 14px"><a id="ridic-smlouvy-link" href="/ridic/" style="display:inline-block;margin-top:12px;font-size:11px;color:rgba(255,255,255,.4);text-decoration:none">Řidič – smlouvy</a></div>
+
+<!-- Mobilní oprava Partners Taxi: jen šířka do 767 px, PC beze změny -->
+<style>
+@media (max-width:767px){
+  html,body{overflow-x:hidden!important;max-width:100%!important}
+  body{width:100%!important}
+  *,*::before,*::after{box-sizing:border-box!important}
+  img,video,iframe,svg{max-width:100%!important}
+  #root{overflow-x:hidden!important;max-width:100vw!important}
+  /* RYCHLÁ OBJEDNÁVKA hned nahoru a přes celou šířku */
+  #root div.grid:has(>[class~="lg:sticky"]){display:flex!important;flex-direction:column!important;gap:16px!important;width:100%!important;max-width:100%!important}
+  #root div.grid:has(>[class~="lg:sticky"])>div{width:100%!important;max-width:100%!important;min-width:0!important}
+  #root div.grid:has(>[class~="lg:sticky"])>[class~="lg:sticky"]{order:-1!important;flex:0 0 auto!important}
+  /* Pole ODKUD / KAM pod sebe */
+  div.grid:has(>div>#fromInput){grid-template-columns:1fr!important;gap:10px!important}
+  /* Velká pole a tlačítka ve formuláři */
+  [class~="lg:sticky"] input{font-size:16px!important;min-height:44px!important;width:100%!important;max-width:100%!important}
+  [class~="lg:sticky"] button,[class~="lg:sticky"] a[href^="tel:"]{min-height:56px!important;font-size:17px!important;max-width:100%!important}
+  /* Skrýt QR, reklamu a statistiky na mobilu */
+  div:has(>div>a[title^="Naskenuj QR"]){display:none!important}
+  a[href*="s.click.aliexpress.com"]{display:none!important}
+  div[class~="grid-cols-3"][class~="max-w-[560px]"]{display:none!important}
+}
+</style>
 <script>
 (function(){
 var link=document.getElementById('ridic-smlouvy-link');
