@@ -263,7 +263,7 @@ function deductCoupon(code){var c=couponsCache[code];var amt=parseInt(prompt('Ce
  c.balance=c.balance-amt;c.history=hist;saveCoupon(code,c).then(function(){couponMsg('Odečteno '+amt+' Kč. Nový zůstatek: '+c.balance+' Kč.',true);});}
 function findCoupon(raw){var code=String(raw||'').trim().toUpperCase();var m=code.match(/PT-[A-Z0-9]+/);if(m)code=m[0];
  var c=couponsCache[code];if(!c){couponMsg('❌ Kupón nenalezen – není pravý nebo neexistuje.',false);return;}
- if(!c.active){couponMsg('⚠️ Kupón '+code+' není aktivní. Aktivuj ho až po prodeji.',false);return;}
+ if(c.expiresAt&&c.expiresAt<Date.now()){couponMsg('⚠️ Kupónu '+code+' vypršela platnost.',false);return;}if(!c.active){couponMsg('⚠️ Kupón '+code+' není aktivní. Aktivuj ho až po prodeji.',false);return;}
  if(c.balance<=0){couponMsg('Kupón '+code+' je vyčerpaný, zůstatek 0 Kč.',false);return;}
  couponMsg('✅ Pravý kupón '+code+', zůstatek '+c.balance+' Kč.',true);deductCoupon(code);}
 function scanCoupon(){var v=document.getElementById('couponVideo');
@@ -301,7 +301,7 @@ function findCoupon(raw){var text=String(raw||'').trim().toUpperCase();var m=tex
  var c=couponsCache[code];
  if(!c||!couponIsNew(c)){couponMsg('❌ Kupón nenalezen nebo jde o starý kupón – staré kupóny jsou neplatné.',false);return;}
  if(scannedCheck&&scannedCheck!==c.check){couponMsg('❌ Kontrolní číslo v QR nesouhlasí – kupón není pravý.',false);return;}
- if(!c.active){couponMsg('⚠️ Kupón '+code+' není aktivní. Aktivuj ho až po prodeji.',false);return;}
+ if(c.expiresAt&&c.expiresAt<Date.now()){couponMsg('⚠️ Kupónu '+code+' vypršela platnost.',false);return;}if(!c.active){couponMsg('⚠️ Kupón '+code+' není aktivní. Aktivuj ho až po prodeji.',false);return;}
  if(c.balance<=0){couponMsg('Kupón '+code+' je vyčerpaný, zůstatek 0 Kč.',false);return;}
  couponMsg('✅ Pravý nový kupón '+code+' (kontrola '+c.check+'), zůstatek '+c.balance+' Kč.',true);deductCoupon(code);}
 function renderCoupons(){var ids=Object.keys(couponsCache).filter(function(code){return couponIsNew(couponsCache[code]);}).sort(function(a,b){return (couponsCache[b].createdAt||0)-(couponsCache[a].createdAt||0);});
