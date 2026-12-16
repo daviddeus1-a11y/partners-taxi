@@ -409,9 +409,26 @@ function testBackup(){
   for(var i=0;i<7;i++){var d=addDays(today,-i);if(rowsFor(d).length){key=d;break;}}
   testDone=true;
   try{history.replaceState(null,'',location.pathname);}catch(e){}
-  if(!key){banner('Zkušební záloha neodeslána – za poslední týden tu nejsou žádné smlouvy, prázdný e-mail neposíláme.');return;}
-  sendDay(key,true).then(function(ok){
-    banner(ok?('✅ Zkušební záloha smluv za '+czDay(key)+' odeslána na '+BACKUP_TO):'❌ Zkušební zálohu se nepodařilo odeslat, zkus to prosím znovu.');
+  if(key){
+    sendDay(key,true).then(function(ok){
+      banner(ok?('✅ Zkušební záloha smluv za '+czDay(key)+' odeslána na '+BACKUP_TO):'❌ Zkušební zálohu se nepodařilo odeslat, zkus to prosím znovu.');
+    });
+    return;
+  }
+  /* Žádná smlouva za poslední týden: zkušební e-mail pošleme se vzorovým
+     řádkem, ať je ověřené, že doručení funguje. Řádná noční záloha
+     prázdná nikdy nechodí. */
+  sending=true;lastTry=Date.now();
+  var payload={_subject:'ZKUŠEBNÍ záloha smluv '+czDay(today)+' – Partners Taxi',_template:'table',_captcha:'false','Datum':czDay(today),'Poznámka':'Zkušební záloha – za poslední týden nejsou žádné smlouvy, proto je níže jen vzorový řádek. Řádná noční záloha prázdná nechodí.','1. TEST':'— | Vzorová trasa (není skutečná smlouva) | 0 Kč','Počet smluv':0,'Celkem':'0 Kč'};
+  fetch('https://formsubmit.co/ajax/'+BACKUP_TO,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify(payload)
+  }).then(function(r){return r.json().catch(function(){return {};}).then(function(j){
+    return r.ok&&(j.success===true||j.success==='true');
+  });}).catch(function(){return false;}).then(function(ok){
+    sending=false;
+    banner(ok?('✅ Zkušební záloha odeslána na '+BACKUP_TO+' (vzorový řádek, za poslední týden nejsou žádné smlouvy)'):'❌ Zkušební zálohu se nepodařilo odeslat, zkus to prosím znovu.');
   });
 }
 window.ptZalohaTest=function(){testDone=false;testBackup();};
