@@ -11,8 +11,8 @@ const LINKS={
 'plink_1UnKqHAYYuX7GIn0Fb7bOzPr':{type:'gift',value:1500,price:1350},
 'plink_1UnKrhAYYuX7GIn0CMb8zRQh':{type:'gift',value:2000,price:1800}};
 const DB='https://taxi-varnsdorf-774419608-default-rtdb.firebaseio.com';
-function checkNum(s){var w=[7,3,1],sum=0;for(var i=0;i<s.length;i++){var ch=s.charCodeAt(i);var d=(ch>=48&&ch<=57)?ch-48:(ch%9)+1;sum+=d*w[i%3];}return String(sum%10);}
-function makeCode(secret,seed){var abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';var h=crypto.createHmac('sha256',secret).update(seed).digest();var parts=[];for(var i=0;i<3;i++){var p='';for(var j=0;j<4;j++)p+=abc[h[i*4+j]%abc.length];parts.push(p);}return 'PT-'+parts.join('-')+'-'+checkNum(parts.join(''));}
+function checkNum(code,value){var s='PARTNERS-TAXI|'+code+'|'+value+'|razitko';var h=7;for(var i=0;i<s.length;i++){h=((h<<5)-h+s.charCodeAt(i))>>>0;}return 10000+(h%90000);}
+function makeCode(secret,seed){var abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';var h=crypto.createHmac('sha256',secret).update(seed).digest();var p='';for(var i=0;i<8;i++)p+=abc[h[i]%abc.length];return 'PT-'+p;}
 async function readRaw(req){var chunks=[];for await(var c of req)chunks.push(c);return Buffer.concat(chunks);}
 module.exports=async function(req,res){
 if(req.method!=='POST')return res.status(405).json({error:'method'});
@@ -43,9 +43,9 @@ var key='stripe_'+String(s.id).replace(/[^A-Za-z0-9_-]/g,'')+'_'+i;
 var url=DB+'/contracts/'+key+'.json';
 var existing=await (await fetch(url)).json();
 if(!existing){
-var data={coupon:true,v:2,stamp:'Partners Taxi',code:code,value:item.value,balance:item.value,active:true,type:item.type,history:[{type:'activate',amount:item.value,at:now,note:'Stripe platba '+s.id}],check:checkNum(code.replace(/-/g,'').slice(2,-1)),createdAt:now,expiresAt:exp.getTime(),buyer:name,email:email,phone:phone,stripeSession:s.id};
+var data={coupon:true,v:2,stamp:'Partners Taxi',code:code,value:item.value,balance:item.value,active:true,type:item.type,history:[{type:'activate',amount:item.value,at:now,note:'Stripe platba '+s.id}],check:checkNum(code,item.value),createdAt:now,expiresAt:exp.getTime(),buyer:name,email:email,phone:phone,stripeSession:s.id};
 var label=item.type==='senior'?'Senior taxi kupón 65+ ':'Dárkový kupón ';
-var contract={date:new Date(now).toISOString().slice(0,10),jmeno:'Kupón: '+code,firma:name,ico:'',adresa:email,telefon:phone,trasa:label+item.value+' Kč – Stripe',km:0,cena:item.value,platba:'Kartou (Stripe)',poznamka:JSON.stringify(data),rid:'stripe',status:'Hotovo',createdAt:now,completedAt:now,stripeEmailSent:false};
+var contract={name:code,from:'Kupón',to:'Partners Taxi',route:label+item.value+' Kč – Stripe',date:new Date(now).toISOString().slice(0,10),note:JSON.stringify(data),status:'done',source:'stripe',orderCode:code,createdAt:now,customerName:name,customerEmail:email,customerPhone:phone,stripeSession:s.id,stripeEmailSent:false};
 var put=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(contract)});
 if(!put.ok)return res.status(502).json({error:'firebase',status:put.status});
 existing=contract;}
