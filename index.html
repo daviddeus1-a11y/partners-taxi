@@ -233,3 +233,64 @@ for(var i=0;i<chips.length;i++){chips[i].onclick=function(){var v=this.textConte
 
   <script src="/sledovani-objednavky.js?v=4" defer></script>
 
+
+<script>
+/* Synchronizace online stavu: všechny ukazatele berou stejný skutečný stav
+   z Firebase driver_status, který přepíná aplikace Řidič (stejné pravidlo
+   jako horní pruh a chat: online + heartbeat mladší než 130 s). */
+(function(){
+  var URL='https://taxi-varnsdorf-774419608-default-rtdb.firebaseio.com/driver_status.json';
+  var active=null,applying=false;
+  var pairs=[
+    ['ONLINE - příjezd dle domluvy','OFFLINE - momentálně nedostupný'],
+    ['online – příjezd dle domluvy','offline – momentálně nedostupný'],
+    ['Příjezd dle domluvy • Varnsdorf a okolí','Momentálně mimo provoz'],
+    ['ONLINE systém','OFFLINE systém'],
+    ['ONLINE','OFFLINE']
+  ];
+  function apply(){
+    if(active===null||applying)return;applying=true;
+    try{
+      document.body.setAttribute('data-pt-online',active?'true':'false');
+      var root=document.getElementById('root');if(!root)return;
+      var bar=root.querySelector('[data-online]');
+      if(bar){bar.setAttribute('data-online',active?'true':'false');bar.style.display='';bar.style.background=active?'#00E676':'#E53935';bar.style.color=active?'#001a0a':'#ffffff';}
+      var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+      nodes.forEach(function(node){
+        var raw=node.nodeValue,trimmed=raw.trim();if(!trimmed)return;
+        for(var i=0;i<pairs.length;i++){
+          var want=active?pairs[i][0]:pairs[i][1];
+          var other=active?pairs[i][1]:pairs[i][0];
+          if(trimmed===other){node.nodeValue=raw.replace(other,want);break;}
+        }
+      });
+      root.querySelectorAll('span,div').forEach(function(el){
+        var t=(el.textContent||'').trim();
+        if((t==='ONLINE'||t==='OFFLINE')&&el.children.length<=2&&el.className&&/rounded-full/.test(el.className)){
+          el.style.background=active?'#00E676':'#E53935';el.style.color=active?'#000000':'#ffffff';el.style.borderColor=active?'#00E676':'#E53935';
+        }
+        if(el.className&&/rounded-full/.test(el.className)&&/(^|\s)(h-1\.5|h-2|h-3)(\s|$)/.test(el.className)&&el.children.length===0&&!t){
+          el.style.backgroundColor=active?'#00E676':'#E53935';
+        }
+      });
+    }finally{applying=false;}
+  }
+  function load(){
+    fetch(URL,{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+      var ts=d?Number(d.lastSeen||d.updatedAt||0):0;
+      active=!!(d&&(d.online===true||d.isOnline===true)&&(!ts||Date.now()-ts<130000));
+      window.__ptDriverOnline=active;apply();
+    }).catch(function(){active=false;window.__ptDriverOnline=false;apply();});
+  }
+  load();setInterval(load,15000);setInterval(apply,2000);
+  var root=document.getElementById('root');
+  if(root&&window.MutationObserver){
+    var timer=null;
+    new MutationObserver(function(){
+      if(applying||active===null)return;
+      clearTimeout(timer);timer=setTimeout(apply,50);
+    }).observe(root,{childList:true,subtree:true,characterData:true});
+  }
+})();
+</script>
