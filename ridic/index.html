@@ -316,9 +316,9 @@ function renderCoupons(){var ids=Object.keys(couponsCache).filter(function(code)
      při návratu online i každou půlminutu)
    - den bez smluv se neposílá (prázdný e-mail nechodí)
    - odeslané dny si telefon pamatuje v localStorage, aby se nic neposlalo dvakrát
-   - zkušební záloha: otevřít aplikaci s ?zaloha-test=1 – pošle dnešní přehled
-     (když dnes ještě žádná smlouva není, poslední den se smlouvami),
-     označený jako zkušební; řádnou noční zálohu tím neruší */
+   - zkušební záloha je zakázaná: žádný testovací e-mail se neposílá.
+     (parametr už nic nespouští),
+     řádná noční záloha běží dál podle pravidel výše. */
 (function(){
 var BACKUP_TO='doprava@partners-taxi.cz';
 var LS_SENT='ptNightBackupSentV1';
@@ -403,7 +403,7 @@ function banner(msg){
   document.body.appendChild(el);
   setTimeout(function(){el.remove();},12000);
 }
-function testBackup(){
+function testBackup(){return; // zakázáno: žádný zkušební e-mail se neposílá
   if(testDone||sending||!ready())return;
   var today=dayKey(new Date()),key='';
   for(var i=0;i<7;i++){var d=addDays(today,-i);if(rowsFor(d).length){key=d;break;}}
@@ -431,13 +431,13 @@ function testBackup(){
     banner(ok?('✅ Zkušební záloha odeslána na '+BACKUP_TO+' (vzorový řádek, za poslední týden nejsou žádné smlouvy)'):'❌ Zkušební zálohu se nepodařilo odeslat, zkus to prosím znovu.');
   });
 }
-window.ptZalohaTest=function(){testDone=false;testBackup();};
+// Ruční zkušební spuštění zálohy je také zakázané.
 function scheduleMidnight(){
   var now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,5,0);
   setTimeout(function(){checkDue();scheduleMidnight();},Math.max(1000,next-now));
 }
-var isTest=/[?&]zaloha-test=1/.test(location.search);
-function tick(){checkDue();if(isTest)testBackup();}
+// Zkušební odesílání zálohy je zakázané; běží jen řádná noční záloha.
+function tick(){checkDue();}
 setInterval(tick,30000);
 window.addEventListener('online',tick);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});
