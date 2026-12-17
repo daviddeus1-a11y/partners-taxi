@@ -646,3 +646,17 @@ window.printCoupon=function(code){
 });
 })();
 </script>
+<script>
+/* Firebase pravidla vyžadují telefon 9–20 znaků i u kupónu. */
+(function(){
+function fmt(v){return Number(v||0).toLocaleString('cs-CZ');}
+window.newCouponTyped=function(type,value){
+  if(!currentUser){couponMsg('Nejdřív se přihlas.',false);return;}
+  var code=makeCouponCode();
+  var data={coupon:true,v:2,stamp:'Partners Taxi',code:code,value:value,balance:value,price:couponPriceFor(type,value),couponType:type,printed:true,active:false,history:[],createdAt:Date.now(),expiresAt:null,check:couponCheckNumber(code,value)};
+  db.ref('contracts').push({name:code,from:'Kupón',to:'Partners Taxi',route:couponTypeLabel(type)+' kupón '+fmt(value)+' Kč',date:new Date().toISOString().slice(0,10),price:data.price,phone:'774419608',note:JSON.stringify(data),status:'coupon',createdAt:Date.now()})
+  .then(function(){couponMsg('Vytvořen '+couponTypeLabel(type)+' kupón '+code+', hodnota '+fmt(value)+' Kč, prodejní cena '+fmt(data.price)+' Kč, kontrola '+data.check+'. Není aktivní – aktivujte až po prodeji.',true);})
+  .catch(function(e){couponMsg('Kupón se nepodařilo vytvořit: '+((e&&e.message)||e),false);});
+};
+})();
+</script>
