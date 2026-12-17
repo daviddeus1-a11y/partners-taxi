@@ -36,17 +36,17 @@ var qty=Math.round(s.amount_total/(item.price*100));
 if(qty<1||qty>20||Math.round(qty*item.price*100)!==s.amount_total)return res.status(400).json({error:'amount mismatch'});
 var email=(s.customer_details&&s.customer_details.email)||s.customer_email||'';
 var name=(s.customer_details&&s.customer_details.name)||'';
+var phone=(s.customer_details&&s.customer_details.phone)||'774419608';
 var today=new Date();var validTo=new Date(today.getTime()+365*24*3600*1000);
 var coupons=[];
 for(var i=0;i<qty;i++){
 var code=makeCode(secret,s.id+':'+i)+'-'+item.value;
 var key='stripe-'+s.id+'_'+i;
-var existing=null;
-try{var er=await fetch(DB+'/contracts/'+encodeURIComponent(key)+'.json',{signal:AbortSignal.timeout(15000)});if(er.ok)existing=await er.json();}catch(e){}
-if(existing&&existing.note){try{var d=JSON.parse(existing.note);if(d&&d.couponCode)code=d.couponCode;}catch(e){}}
 var data={type:'coupon',couponCode:code,value:item.value,balance:item.value,price:item.price,couponType:item.type,check:checkNum(code,item.value),customerName:name,customerEmail:email,validFrom:today.toISOString(),validTo:validTo.toISOString(),createdAt:today.toISOString(),stripeSession:s.id,paymentLink:s.payment_link};
-var contract=existing||{type:'coupon',clientName:name,clientEmail:email,amount:item.price,note:JSON.stringify(data),status:'active',createdAt:today.toISOString(),source:'stripe'};
-if(!existing){var pr=await fetch(DB+'/contracts/'+encodeURIComponent(key)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(contract),signal:AbortSignal.timeout(15000)});if(!pr.ok)throw new Error('db '+pr.status+' '+(await pr.text()));}
+var token=crypto.createHmac('sha256',secret).update('track:'+key).digest('hex').slice(0,48);
+var contract={phone:String(phone).slice(0,20),name:String(name).slice(0,100),note:JSON.stringify(data).slice(0,1000),price:item.price,status:'new',source:'web-form',createdAt:Date.now(),trackingToken:token,orderCode:code.replace(/-/g,'').slice(0,20)};
+var pr=await fetch(DB+'/contracts/'+encodeURIComponent(key)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(contract),signal:AbortSignal.timeout(15000)});
+if(!pr.ok){var body=await pr.text();console.error('db write',pr.status,body);}
 coupons.push(data);
 }
 if(email){
