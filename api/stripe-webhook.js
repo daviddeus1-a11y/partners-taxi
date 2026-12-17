@@ -1,4 +1,4 @@
-const crypto=require('crypto');
+const crypto=require('crypto');const _fetch=global.fetch;global.fetch=function(u,o){o=o||{};if(!o.signal)o.signal=AbortSignal.timeout(15000);return _fetch(u,o);};
 const LINKS={
 'plink_1UnKeUAYYuX7GIn0G56jBTwC':{type:'gift',value:500,price:500},
 'plink_1UnKgSAYYuX7GIn0I0AysOon':{type:'gift',value:1000,price:850},
