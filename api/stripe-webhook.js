@@ -67,3 +67,4 @@ module.exports = async function (req, res) {
   }
 };
 module.exports.config = { api: { bodyParser: false } };
+// Partners Taxi kupony
