@@ -47,7 +47,7 @@ var token=crypto.createHmac('sha256',secret).update('track:'+key).digest('hex').
 var contract={phone:String(phone).slice(0,20),name:String(name).slice(0,100),note:JSON.stringify(data).slice(0,1000),price:item.price,text:'Kupón '+code+' v hodnotě '+item.value+' Kč',status:'new',source:'web-form',createdAt:Date.now(),trackingToken:token,orderCode:code.replace(/-/g,'').slice(0,20)};
 var pr=await fetch(DB+'/contracts/'+encodeURIComponent(key)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(contract),signal:AbortSignal.timeout(15000)});
 if(!pr.ok){var body=await pr.text();console.error('db write',pr.status,body);}
-if(pr.ok)coupons.push(data);
+if(pr.ok)if(pr.ok)coupons.push(data);
 }
 if(email&&coupons.length){
 var lines=coupons.map(function(c){return 'Kupón '+c.couponCode+' v hodnotě '+c.value+' Kč, kontrolní číslo '+c.check;}).join('\n');
