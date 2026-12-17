@@ -574,3 +574,75 @@ if(qCode){
 }
 })();
 </script>
+<script>
+/* Oprava napojení tištěných kupónů na stávající prvky aplikace. */
+(function(){
+function fmt(v){return Number(v||0).toLocaleString('cs-CZ');}
+function esc2(s){return String(s==null?'':s).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
+window.makeCouponCode=function(){
+  var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code='';
+  do{
+    var part='';
+    if(window.crypto&&crypto.getRandomValues){var a=new Uint8Array(8);crypto.getRandomValues(a);for(var i=0;i<8;i++)part+=chars[a[i]%chars.length];}
+    else{for(var j=0;j<8;j++)part+=chars[Math.floor(Math.random()*chars.length)];}
+    code='PT-'+part;
+  }while(couponsCache[code]);
+  return code;
+};
+window.newCouponTyped=function(type,value){
+  if(!currentUser){couponMsg('Nejdřív se přihlas.',false);return;}
+  var code=makeCouponCode();
+  var data={coupon:true,v:2,stamp:'Partners Taxi',code:code,value:value,balance:value,price:couponPriceFor(type,value),couponType:type,printed:true,active:false,history:[],createdAt:Date.now(),expiresAt:null,check:couponCheckNumber(code,value)};
+  db.ref('contracts').push({name:code,from:'Kupón',to:'Partners Taxi',route:couponTypeLabel(type)+' kupón '+fmt(value)+' Kč',date:new Date().toISOString().slice(0,10),price:data.price,phone:'',note:JSON.stringify(data),status:'coupon',createdAt:Date.now()})
+  .then(function(){couponMsg('Vytvořen '+couponTypeLabel(type)+' kupón '+code+', hodnota '+fmt(value)+' Kč, prodejní cena '+fmt(data.price)+' Kč, kontrola '+data.check+'. Není aktivní – aktivujte až po prodeji.',true);})
+  .catch(function(e){couponMsg('Kupón se nepodařilo vytvořit: '+((e&&e.message)||e),false);});
+};
+window.saveCoupon=function(code,data){
+  var c=data||couponsCache[code];if(!c)return Promise.reject(new Error('Kupón nenalezen.'));
+  var key=couponKey(code);if(!key)return Promise.reject(new Error('Kupón nenalezen v databázi.'));
+  return db.ref('contracts/'+key).update({note:JSON.stringify(c)});
+};
+window.renderCoupons=function(){
+  var el=document.getElementById('couponsList');if(!el)return;
+  var codes=Object.keys(couponsCache).filter(function(code){return couponIsNew(couponsCache[code]);})
+    .sort(function(a,b){return (couponsCache[b].createdAt||0)-(couponsCache[a].createdAt||0);}).slice(0,40);
+  if(!codes.length){el.innerHTML='<p class="muted">Zatím žádné kupóny.</p>';return;}
+  el.innerHTML=codes.map(function(code){
+    var c=couponsCache[code];
+    var exp=c.expiresAt?('platnost do '+new Date(c.expiresAt).toLocaleDateString('cs-CZ')):'platnost 12 měsíců od aktivace';
+    return '<div style="border:1px solid #333;border-radius:12px;padding:10px;margin-top:8px"><b>'+esc2(code)+'</b> '+(c.active?'✅ aktivní':'⏸ neaktivní')
+    +'<br>'+couponTypeLabel(c.couponType)+' kupón · hodnota '+fmt(c.value)+' Kč · prodejní cena '+fmt(c.price||couponPriceFor(c.couponType,c.value))+' Kč · zůstatek <b>'+fmt(c.balance)+' Kč</b>'
+    +'<br><span class="muted">kontrola '+esc2(c.check)+' · '+exp+'</span>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
+    +'<button type="button" onclick="printCoupon(\''+code+'\')">Tisk</button>'
+    +(c.active?'<button type="button" onclick="deductCoupon(\''+code+'\')">Čerpat</button>':'<button type="button" onclick="activateCoupon(\''+code+'\')">Aktivovat po prodeji</button>')
+    +'</div></div>';
+  }).join('');
+};
+window.printCoupon=function(code){
+  var c=couponsCache[code];if(!c||!couponIsNew(c)){couponMsg('Kupón není registrovaný.',false);return;}
+  var el=document.getElementById('couponPrint');if(!el)return;
+  var price=c.price||couponPriceFor(c.couponType,c.value);
+  var box='border:3px solid #22c55e;border-radius:18px;padding:20px;background:#fff;color:#111;margin-top:14px;text-align:center';
+  el.innerHTML='<div style="'+box+'"><p style="font-size:28px;font-weight:900">PARTNERS TAXI</p>'
+  +'<p style="font-size:20px;font-weight:800">'+couponTypeLabel(c.couponType)+' kupón</p>'
+  +'<p style="font-size:52px;font-weight:900">'+fmt(c.value)+' Kč</p>'
+  +'<p>prodejní cena '+fmt(price)+' Kč</p><p style="font-weight:800">774 419 608 · partners-taxi.cz</p>'
+  +'<p>Zůstatek lze čerpat po částech až do vyčerpání. Platnost 12 měsíců od aktivace/prodeje. Kupón lze převést na jinou osobu. Nelze kombinovat s víkendovou akcí. Jízda na kupón ve Varnsdorfu 70 Kč, dostupnost vozu dle vytíženosti.</p>'
+  +'<p style="font-weight:800">'+esc2(c.code)+' · kontrola '+esc2(c.check)+'</p>'
+  +'<p>Datum prodeje/aktivace: ____________________</p></div>'
+  +'<div style="'+box+'"><div style="display:inline-block;border:3px solid #111;border-radius:50%;padding:18px;font-weight:900;transform:rotate(-8deg)">PARTNERS<br>TAXI</div>'
+  +'<div id="couponQr" style="display:flex;justify-content:center;margin:14px 0"></div>'
+  +'<p style="font-weight:800">'+esc2(c.code)+'</p>'
+  +'<p>kontrola '+esc2(c.check)+' · '+couponTypeLabel(c.couponType)+' kupón '+fmt(c.value)+' Kč</p>'
+  +'<p style="overflow-wrap:anywhere">'+esc2(couponUrl(c))+'</p></div>'
+  +'<button type="button" onclick="printOnlyCoupon()" style="margin-top:10px">🖨️ Tisk kupónu (přední + zadní strana)</button>';
+  el.scrollIntoView({behavior:'smooth'});
+  var qr=document.getElementById('couponQr');
+  if(window.QRCode&&qr){new QRCode(qr,{text:couponUrl(c),width:180,height:180,correctLevel:QRCode.CorrectLevel.M});}
+};
+[].slice.call(document.querySelectorAll('p')).forEach(function(p){
+  if(p.textContent.indexOf('prodej za 90')>-1){p.textContent='Tištěné kupóny k prodeji v autě: dárkový 500/500, 1 000/850, 1 500/1 275, 2 000/1 700 Kč; senior 65+ 1 000/800, 1 500/1 200, 2 000/1 600 Kč (hodnota/prodejní cena). Kupón platí až po aktivaci po prodeji, platnost 12 měsíců od aktivace.';}
+});
+})();
+</script>
