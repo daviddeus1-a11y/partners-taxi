@@ -14,7 +14,7 @@ const DB = 'https://taxi-varnsdorf-774419608-default-rtdb.firebaseio.com';
 function checkNum(code, value) { var s = 'PARTNERS-TAXI|' + code + '|' + value + '|razitko'; var h = 7; for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) >>> 0; } return 10000 + (h % 90000); }
 function makeCode(secret, seed) { var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; var h = crypto.createHmac('sha256', secret).update(seed).digest(); var p = ''; for (var i = 0; i < 8; i++) { p += abc[h[i] % abc.length]; } return 'PT-' + p.slice(0, 4) + '-' + p.slice(4, 8); }
 function readRaw(req) {
-  if (req.body) return Promise.resolve(Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body)));
+  
   return new Promise(function (resolve) { var chunks = []; var done = false; function fin() { if (!done) { done = true; resolve(Buffer.concat(chunks)); } } req.on('data', function (c) { chunks.push(c); }); req.on('end', fin); req.on('error', fin); setTimeout(fin, 5000); });
 }
 async function sendResend(to, subject, text) {
