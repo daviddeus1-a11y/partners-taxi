@@ -56,5 +56,5 @@ var text='Dobrý den'+(name?' '+name:'')+',\n\nděkujeme za platbu. Váš aktivo
 var mail=await sendSmtpMail('smtp',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Origin':'https://partners-taxi.cz','Referer':'https://partners-taxi.cz/'},body:JSON.stringify({name:name||'Zákazník Partners Taxi',email:email,_subject:'Aktivovaný kupón Partners Taxi '+item.value+' Kč',_template:'table',_replyto:'doprava@partners-taxi.cz',_autoresponse:text,zprava:text,kupon:coupons.map(function(c){return c.code;}).join(', '),hodnota:item.value+' Kč',stripe_session:s.id})});
 if(!mail.ok){var mb='';try{mb=(await mail.text()).slice(0,500);}catch(e){}return res.status(502).json({error:'email',status:mail.status,body:mb});}
 for(var k=0;k<coupons.length;k++){await fetch(DB+'/contracts/'+coupons[k].key+'/stripeEmailSent.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:'true'});}}
-return res.status(200).json({ok:true,coupons:coupons.map(function(c){return c.code;})});};
+}return res.status(200).json({ok:true,coupons:coupons.map(function(c){return c.code;})});};
 }catch(e){console.error(e);return res.status(500).json({error:String(e&&e.message||e)});}};module.exports.config={api:{bodyParser:false}};
