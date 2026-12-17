@@ -29,9 +29,9 @@ if(event.type!=='checkout.session.completed')return res.status(200).json({ok:tru
 var s=event.data.object;
 if(s.payment_status!=='paid')return res.status(200).json({ok:true,unpaid:true});
 var item=LINKS[s.payment_link];
-if(!item)return res.status(200).json({ok:true,unknown_link:s.payment_link});
+if(!item&&s.payment_link==='plink_1UnXHYAYYuX7GIn0f9bUp47y'){var amt=Math.round(s.amount_total)/100;item={type:'gift',value:amt,price:amt};}if(!item)return res.status(200).json({ok:true,unknown_link:s.payment_link});
 var qty=Math.round((s.amount_total||0)/(item.price*100));
-if(qty<1||qty>20||qty*item.price*100!==s.amount_total)return res.status(400).json({error:'amount'});
+if(qty<1||qty>20||Math.round(qty*item.price*100)!==s.amount_total)return res.status(400).json({error:'amount'});
 var email=(s.customer_details&&s.customer_details.email)||s.customer_email||'';
 var name=(s.customer_details&&s.customer_details.name)||'';
 var phone=(s.customer_details&&s.customer_details.phone)||'';
