@@ -47,7 +47,7 @@ module.exports = async function (req, res) {
       var code = makeCode(secret, s.id + ':' + i) + '-' + item.value;
       var existing = null;
       try { var er = await fetch(DB + '/coupons/' + encodeURIComponent(code) + '.json', { signal: AbortSignal.timeout(15000) }); if (er.ok) existing = await er.json(); } catch (e) {}
-      var coupon = existing || { code: code, type: item.type, value: item.value, price: item.price, balance: item.value, status: 'active', email: email, name: name, session: s.id, created: Date.now(), expires: Date.now() + 365 * 24 * 3600 * 1000, check: checkNum(code, item.value) };
+      var coupon = existing || { code: code, type: item.type, value: item.value, price: item.price, balance: item.value, active: true, email: email, name: name, session: s.id, createdAt: Date.now(), expiresAt: Date.now() + 365 * 24 * 3600 * 1000, check: checkNum(code, item.value) };
       if (!existing) {
         var pr = await fetch(DB + '/coupons/' + encodeURIComponent(code) + '.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(coupon), signal: AbortSignal.timeout(15000) });
         if (!pr.ok) throw new Error('db ' + pr.status + ' ' + (await pr.text()));
