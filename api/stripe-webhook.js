@@ -44,7 +44,7 @@ var code=makeCode(secret,s.id+':'+i)+'-'+item.value;
 var key='stripe-'+s.id+'_'+i;
 var data={type:'coupon',couponCode:code,value:item.value,balance:item.value,price:item.price,couponType:item.type,check:checkNum(code,item.value),customerName:name,customerEmail:email,validFrom:today.toISOString(),validTo:validTo.toISOString(),createdAt:today.toISOString(),stripeSession:s.id,paymentLink:s.payment_link};
 var token=crypto.createHmac('sha256',secret).update('track:'+key).digest('hex').slice(0,48);
-var contract={phone:String(phone).slice(0,20),name:String(name).slice(0,100),note:JSON.stringify(data).slice(0,1000),price:item.price,status:'new',source:'web-form',createdAt:Date.now(),trackingToken:token,orderCode:code.replace(/-/g,'').slice(0,20)};
+var contract={phone:String(phone).slice(0,20),name:String(name).slice(0,100),note:JSON.stringify(data).slice(0,1000),price:item.price,text:'Kupón '+code+' v hodnotě '+item.value+' Kč',status:'new',source:'web-form',createdAt:Date.now(),trackingToken:token,orderCode:code.replace(/-/g,'').slice(0,20)};
 var pr=await fetch(DB+'/contracts/'+encodeURIComponent(key)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(contract),signal:AbortSignal.timeout(15000)});
 if(!pr.ok){var body=await pr.text();console.error('db write',pr.status,body);}
 coupons.push(data);
