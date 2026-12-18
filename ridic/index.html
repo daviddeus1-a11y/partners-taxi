@@ -709,3 +709,206 @@ window.newCouponTyped=function(type,value){
 };
 })();
 </script>
+<script>
+/* Oprava PERMISSION_DENIED (2026-12-18): ziva Firebase pravidla u contracts dovoluji
+   jen vyjmenovana pole (name, phone, from, to, route, text, message, note, date, time,
+   price, passengers, status, source, createdAt, updatedAt, confirmedAt, trackingToken,
+   orderCode) a $other ma .validate false. Stary tok ale pri nakladce/vykladce zapisoval
+   pickupGps/pickupLat/pickupLng/pickupAt/loadedAt/startedAt a dropoffGps/dropoffLat/
+   dropoffLng/dropoffAt/finishedAt, takze databaze cely update odmitla jako PERMISSION_DENIED
+   a alert s technickou chybou jizdu zasekl. GPS text se proto dale uklada do povolenych
+   poli from/to/route, ostatni GPS udaje zustavaji jen v telefonu (cache + fronta nize).
+   Kazdy zapis do contracts/order_tracking se pred odeslanim ocisti na povolena pole;
+   kdyz zapis selze, ulozi se do fronty v telefonu a odesle se sam pozdeji (pri otevreni
+   aplikace, obnoveni spojeni a kazdych 20 s). Zadny alert s technickym kodem v toku jizdy. */
+(function(){
+'use strict';
+var ALLOWED={name:100,phone:20,from:300,to:300,route:600,text:1000,message:1000,note:1000,date:30,time:30,status:30,source:30,orderCode:20};
+var NUM={createdAt:1,updatedAt:1,confirmedAt:1};
+var DROP_NULL=['pickupGps','pickupLat','pickupLng','pickupAt','loadedAt','startedAt','dropoffGps','dropoffLat','dropoffLng','dropoffAt','finishedAt','onboardAt','smsSentAt'];
+function cleanContract(obj,forSet){
+  var out={};if(!obj||typeof obj!=='object')return out;
+  Object.keys(obj).forEach(function(k){var v=obj[k];if(v===undefined)return;
+    if(ALLOWED[k]){if(v===null){if(!forSet)out[k]=null;return;}v=String(v);if(k==='orderCode'&&v.length<4)return;out[k]=v.slice(0,ALLOWED[k]);}
+    else if(NUM[k]){if(typeof v==='number'&&isFinite(v))out[k]=v;}
+    else if(k==='price'||k==='passengers'){if(typeof v==='number'&&isFinite(v))out[k]=v;else if(v!==null&&String(v).length<=30)out[k]=String(v);}
+    else if(k==='trackingToken'){if(v&&/^[A-Za-z0-9_-]{32,64}$/.test(String(v)))out[k]=String(v);}
+  });
+  return out;
+}
+function cleanTracking(obj){
+  var out={};if(!obj||typeof obj!=='object')return out;
+  if(obj.status&&['waiting','confirmed','cancelled','done'].indexOf(obj.status)>-1)out.status=obj.status;
+  if(obj.orderCode&&String(obj.orderCode).length>=4)out.orderCode=String(obj.orderCode).slice(0,20);
+  ['createdAt','expiresAt','confirmedAt','updatedAt'].forEach(function(k){if(typeof obj[k]==='number'&&isFinite(obj[k]))out[k]=obj[k];});
+  if(obj.location&&typeof obj.location==='object'){var loc={};['lat','lng','accuracy','updatedAt'].forEach(function(k){if(typeof obj.location[k]==='number'&&isFinite(obj.location[k]))loc[k]=obj.location[k];});if(typeof loc.lat==='number'&&typeof loc.lng==='number')out.location=loc;}
+  return out;
+}
+var QKEY='pt_pending_db_writes_v1';
+function qLoad(){try{var q=JSON.parse(localStorage.getItem(QKEY)||'[]');return Array.isArray(q)?q:[];}catch(e){return[];}}
+function qSave(q){try{localStorage.setItem(QKEY,JSON.stringify(q));}catch(e){}}
+function toast(msg){
+  try{var el=document.getElementById('ptSyncToast');
+    if(!el){el=document.createElement('div');el.id='ptSyncToast';el.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#14532d;color:#fff;padding:12px 14px;border-radius:12px;font:600 15px system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)';document.body.appendChild(el);}
+    el.textContent=msg;el.style.display='block';
+    clearTimeout(el._t);el._t=setTimeout(function(){el.style.display='none';},6000);
+  }catch(e){}
+}
+function qAdd(entry){
+  var q=qLoad(),found=null;
+  q.forEach(function(e){if(e.path===entry.path&&e.kind===entry.kind)found=e;});
+  if(found){found.data=Object.assign({},found.data,entry.data);found.local=Object.assign({},found.local||{},entry.local||{});found.ts=entry.ts;}
+  else q.push(entry);
+  qSave(q);
+  toast('Zapsáno v telefonu. Do databáze se to odešle samo, až bude spojení.');
+}
+var RefProto=(window.firebase&&firebase.database&&firebase.database.Reference)?firebase.database.Reference.prototype:null;
+var rawUpdate=RefProto?RefProto.update:null;
+var rawSet=RefProto?RefProto.set:null;
+var rawPush=RefProto?RefProto.push:null;
+function refPath(ref){
+  try{var u=decodeURIComponent(ref.toString());var m=u.match(/\/(contracts|order_tracking)(?:\/([^\/]+))?\/?$/);if(m)return m[1]+(m[2]?'/'+m[2]:'');}catch(e){}
+  return '';
+}
+function doWrite(path,kind,data){
+  var ref=db.ref(path);
+  return kind==='set'?rawSet.call(ref,data):rawUpdate.call(ref,data);
+}
+function safeWrite(path,kind,data,local){
+  return doWrite(path,kind,data).catch(function(){
+    if(kind==='update'&&path.indexOf('contracts/')===0){
+      var retry=Object.assign({},data);
+      DROP_NULL.forEach(function(k){retry[k]=null;});
+      return doWrite(path,kind,retry).catch(function(){qAdd({path:path,kind:kind,data:retry,local:local||null,ts:Date.now()});});
+    }
+    qAdd({path:path,kind:kind,data:data,local:local||null,ts:Date.now()});
+  });
+}
+if(RefProto&&rawUpdate&&rawSet&&rawPush&&!RefProto.__ptPatched){
+  RefProto.__ptPatched=true;
+  RefProto.update=function(obj){
+    var path=refPath(this);
+    if(path.indexOf('contracts/')===0&&obj&&typeof obj==='object'&&obj.status!=='coupon')return safeWrite(path,'update',cleanContract(obj,false),obj);
+    if(path.indexOf('order_tracking/')===0&&obj&&typeof obj==='object')return safeWrite(path,'update',cleanTracking(obj),null);
+    return rawUpdate.apply(this,arguments);
+  };
+  RefProto.set=function(obj){
+    var path=refPath(this);
+    if(path.indexOf('contracts/')===0&&path!=='contracts/__contract_counter__'&&obj&&typeof obj==='object'&&obj.status!=='coupon')return safeWrite(path,'set',cleanContract(obj,true),obj);
+    if(path.indexOf('order_tracking/')===0&&obj&&typeof obj==='object')return safeWrite(path,'set',cleanTracking(obj),null);
+    return rawSet.apply(this,arguments);
+  };
+  RefProto.push=function(obj){
+    var path=refPath(this);
+    if(path==='contracts'&&obj&&typeof obj==='object'){
+      var clean=cleanContract(obj,true);
+      var ref=rawPush.call(this,clean);
+      var key=ref.key;
+      var safe=Promise.resolve(ref).catch(function(){qAdd({path:'contracts/'+key,kind:'set',data:clean,local:obj,ts:Date.now()});});
+      return {key:key,then:function(onF,onR){return safe.then(onF,onR);},catch:function(onR){return safe.catch(onR);}};
+    }
+    return rawPush.apply(this,arguments);
+  };
+}
+var retrying=false;
+function processQueue(){
+  if(retrying||!window.db||!rawUpdate)return;
+  var q=qLoad();if(!q.length)return;
+  try{if(!(window.firebase&&firebase.auth&&firebase.auth().currentUser))return;}catch(e){return;}
+  retrying=true;
+  var entry=q[0];
+  doWrite(entry.path,entry.kind,entry.data).then(function(){
+    var q2=qLoad().filter(function(e){return !(e.path===entry.path&&e.kind===entry.kind&&e.ts===entry.ts);});
+    qSave(q2);retrying=false;processQueue();
+  }).catch(function(){retrying=false;});
+}
+function applyPending(){
+  if(!window.contractsCache)return;
+  qLoad().forEach(function(e){
+    if(e.path.indexOf('contracts/')!==0)return;
+    var id=e.path.slice('contracts/'.length);
+    if(!id||id==='__contract_counter__')return;
+    var merged=Object.assign({},contractsCache[id]||{},e.data||{},e.local||{});
+    Object.keys(merged).forEach(function(k){if(merged[k]===null)delete merged[k];});
+    contractsCache[id]=merged;
+  });
+}
+if(typeof window.renderContracts==='function'&&!window.__ptRenderWrapped){
+  window.__ptRenderWrapped=true;
+  var origRender=window.renderContracts;
+  window.renderContracts=function(){applyPending();return origRender.apply(this,arguments);};
+}
+function gpsPick(cb){
+  var done=false;
+  function finish(p){if(done)return;done=true;cb(p);}
+  function coordsText(lat,lng){return 'GPS '+lat.toFixed(6)+', '+lng.toFixed(6);}
+  function withAddr(lat,lng){
+    if(typeof window.reverseGeocode==='function'){
+      var t=setTimeout(function(){finish({lat:lat,lng:lng,text:coordsText(lat,lng)});},1200);
+      try{reverseGeocode(lat,lng,function(addr){clearTimeout(t);finish({lat:lat,lng:lng,text:addr?addr+' ('+lat.toFixed(6)+', '+lng.toFixed(6)+')':coordsText(lat,lng)});});return;}
+      catch(e){clearTimeout(t);}
+    }
+    finish({lat:lat,lng:lng,text:coordsText(lat,lng)});
+  }
+  var ll=window.lastLocation;
+  if(ll&&typeof ll.lat==='number'&&Date.now()-(ll.ts||0)<90000){withAddr(ll.lat,ll.lng);return;}
+  if(!navigator.geolocation){finish(ll&&typeof ll.lat==='number'?{lat:ll.lat,lng:ll.lng,text:coordsText(ll.lat,ll.lng)}:null);return;}
+  var gt=setTimeout(function(){if(ll&&typeof ll.lat==='number')withAddr(ll.lat,ll.lng);else finish(null);},3500);
+  navigator.geolocation.getCurrentPosition(
+    function(pos){clearTimeout(gt);withAddr(pos.coords.latitude,pos.coords.longitude);},
+    function(){clearTimeout(gt);if(ll&&typeof ll.lat==='number')withAddr(ll.lat,ll.lng);else finish(null);},
+    {enableHighAccuracy:true,timeout:3000,maximumAge:60000});
+}
+window.loadedOrder=function(id){
+  var c=window.contractsCache?contractsCache[id]:null;
+  if(!c||c.status==='done'||window._loadedBusy)return;
+  window._loadedBusy=true;
+  var now=Date.now();
+  var upd={status:'onboard',updatedAt:now};
+  Object.assign(c,upd);window.__lastFlowKey=null;renderContracts();
+  db.ref('contracts/'+id).update(upd);
+  gpsPick(function(pick){
+    window._loadedBusy=false;
+    var cur=contractsCache[id];
+    if(!cur||cur.status==='done'||!pick)return;
+    var n=Date.now();
+    var u={status:'onboard',pickupGps:pick.text,pickupLat:pick.lat,pickupLng:pick.lng,pickupAt:n,loadedAt:n,startedAt:cur.startedAt||n,updatedAt:n};
+    if(cur.from||cur.source==='ridic'){u.from=pick.text;u.route='Nakládka: '+pick.text+' \u2192 Vykládka: '+(cur.to||'');}
+    Object.assign(cur,u);window.__lastFlowKey=null;renderContracts();
+    db.ref('contracts/'+id).update(u);
+  });
+};
+window.finishOrder=function(id){
+  var c=window.contractsCache?contractsCache[id]:null;
+  if(!c||c.status==='done'||window._finishBusy)return;
+  window._finishBusy=true;
+  try{if(typeof window.flowBtnBusy==='function')flowBtnBusy('Ukončuji jízdu…');}catch(e){}
+  gpsPick(function(pick){
+    window._finishBusy=false;
+    try{if(typeof window.flowBtnClear==='function')flowBtnClear();}catch(e){}
+    var cur=contractsCache[id]||c;
+    var now=Date.now();
+    var base=(typeof window.baseTo==='function'?baseTo(cur.to):cur.to)||'';
+    var localText=(typeof window.isLocalText==='function')&&isLocalText(cur.to);
+    var toText=base;
+    if(pick&&(!base||localText))toText=pick.text;
+    if(!toText)toText=pick?pick.text:'Varnsdorf';
+    var upd={status:'done',to:toText,finishedAt:now,updatedAt:now};
+    if(pick){upd.dropoffGps=pick.text;upd.dropoffLat=pick.lat;upd.dropoffLng=pick.lng;upd.dropoffAt=now;}
+    var p=parseFloat(String(cur.price==null?'':cur.price).replace(',','.'));
+    var localRide=(typeof window.isLocalText==='function')&&(isLocalText(cur.to)||isLocalText(cur.route)||isLocalText(cur.from));
+    if(localRide||p===70||p===80){
+      upd.price=(typeof window.isWeekendPrice==='function'&&isWeekendPrice())?70:80;
+      upd.route='Nakládka: '+(cur.from||cur.pickupGps||'')+' \u2192 Vykládka: '+toText;
+    }else if(isFinite(p)){upd.price=p;}
+    Object.assign(cur,upd);contractsCache[id]=cur;
+    window.__pendingSmsId=id;window.__lastFlowKey=null;renderContracts();
+    db.ref('contracts/'+id).update(upd);
+    if(cur.trackingToken)db.ref('order_tracking/'+cur.trackingToken).update({status:'done',updatedAt:now});
+  });
+};
+window.addEventListener('online',processQueue);
+setTimeout(processQueue,3000);
+setInterval(processQueue,20000);
+})();
+</script>
