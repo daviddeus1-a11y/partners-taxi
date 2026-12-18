@@ -30,7 +30,7 @@ h2{font-size:22px;margin-bottom:12px}.bigstate{font-size:26px;font-weight:900;ma
 .flowSheet h2{margin:0 0 8px;font-size:23px}
 .flowSheet p{font-size:18px;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
 .flowSheet .price{font-size:24px;font-weight:900;color:#00e676}
-.flowSheet .mainBtn{font-size:23px;padding:20px}
+.flowSheet .mainBtn{font-size:27px;padding:24px}.callBtn{font-size:23px!important;padding:20px!important;margin-top:10px}.contract button{font-size:22px;padding:20px}
 .contract{border:1px solid #333;border-radius:16px;padding:16px;margin-top:14px;background:#101010}
 .contract.new{border:3px solid #ffb300;background:#1d1807}
 .badge{display:inline-block;padding:5px 10px;border-radius:999px;font-weight:800;font-size:14px;background:#26302a}
@@ -147,32 +147,32 @@ function renderFlow(){
   return;
  }
  var id=a.id,c=a.c,pickup=destination(c,'pickup'),dropoff=destination(c,'dropoff');
- var call=c.phone?'<a class="btn btn-dark" href="tel:'+esc(String(c.phone).replace(/[^+0-9]/g,''))+'">📞 Zavolat</a>':'';
+ var callPhone=c.phone||c.customerPhone||c.customer_phone||c.telefon||'';var call=callPhone?'<a class="btn btn-dark callBtn" href="tel:'+esc(String(callPhone).replace(/[^+0-9]/g,''))+'">📞 Volat zákazníkovi</a>':'';
  var info='<p>📍 <strong>'+esc(pickup||'—')+'</strong><br>🏁 <strong>'+esc(dropoff||'—')+'</strong></p><p>👤 '+whoText(c)+'</p><p class="price">'+priceText(c)+'</p>';
- if(c.status==='new'||c.status==='nova'){
+ if((c.status==='new'||c.status==='nova')&&c.source!=='ridic'){
   sheet.className='flowSheet incoming';setMap(pickup||'Varnsdorf');
   sheet.innerHTML='<h2>🔔 Nová objednávka '+(c.orderCode?esc(c.orderCode):'')+'</h2>'+info
    +'<button class="btn-green mainBtn" type="button" data-action="accept" data-id="'+esc(id)+'">✅ Přijmout</button>'
    +'<div class="row"><button class="btn-red" type="button" data-action="reject" data-id="'+esc(id)+'">Odmítnout</button>'+call+'</div>';
- }else if(c.status==='confirmed'){
+ }else if(c.status==='confirmed'||((c.status==='new'||c.status==='nova')&&c.source==='ridic')){
   sheet.className='flowSheet';setMap(pickup||'Varnsdorf');
-  sheet.innerHTML='<h2>🚕 Jeď k zákazníkovi</h2>'+info
-   +'<button class="btn-green mainBtn" type="button" data-action="at-pickup" data-id="'+esc(id)+'">📍 Na místě</button>'
-   +'<div class="row"><button class="btn-blue" type="button" data-action="nav-pickup" data-id="'+esc(id)+'">🧭 Navigovat</button>'+call+'</div>';
+  sheet.innerHTML='<h2>🚕 Cesta k naložení</h2>'+info
+   +'<button class="btn-green mainBtn" type="button" data-action="loaded" data-id="'+esc(id)+'">✅ Zákazník naložen</button>'
+   +call;
  }else if(c.status==='at_pickup'){
   sheet.className='flowSheet';setMap(dropoff||pickup||'Varnsdorf');
-  sheet.innerHTML='<h2>📍 Jsi na místě</h2>'+info
-   +'<button class="btn-green mainBtn" type="button" data-action="start-ride" data-id="'+esc(id)+'">▶ Zahájit jízdu na vykládku</button>'
-   +'<div class="row"><button class="btn-blue" type="button" data-action="nav-dropoff" data-id="'+esc(id)+'">🧭 Navigovat</button>'+call+'</div>';
+  sheet.innerHTML='<h2>🚕 Cesta k naložení</h2>'+info
+   +'<button class="btn-green mainBtn" type="button" data-action="loaded" data-id="'+esc(id)+'">✅ Zákazník naložen</button>'
+   +call;
  }else{
   sheet.className='flowSheet';setMap(dropoff||'Varnsdorf');
   sheet.innerHTML='<h2>🏁 Jízda na vykládku</h2>'+info
-   +'<button class="btn-green mainBtn" type="button" data-action="finish" data-id="'+esc(id)+'">🏁 Ukončit jízdu</button>'
-   +'<div class="row"><button class="btn-blue" type="button" data-action="nav-dropoff" data-id="'+esc(id)+'">🧭 Navigovat</button>'+call+'</div>';
+   +'<button class="btn-green mainBtn" type="button" data-action="finish" data-id="'+esc(id)+'">🏁 Zákazník vyložen</button>'
+   +call;
  }
 }
 function statusBadge(c){
- if(c.status==='new'||c.status==='nova')return '<span class="badge new">Nová – čeká na přijetí</span>';
+ if((c.status==='new'||c.status==='nova')&&c.source==='ridic')return '<span class="badge ok">Cesta k naložení</span>';if(c.status==='new'||c.status==='nova')return '<span class="badge new">Nová – čeká na přijetí</span>';
  if(c.status==='confirmed')return '<span class="badge confirmed">Přijatá – jeď k zákazníkovi</span>';
  if(c.status==='at_pickup')return '<span class="badge confirmed">Na místě u zákazníka</span>';
  if(c.status==='onboard'||c.status==='arrived')return '<span class="badge confirmed">Jízda na vykládku</span>';
@@ -181,16 +181,16 @@ function statusBadge(c){
  return '<span class="badge">'+esc(c.status||'bez stavu')+'</span>';
 }
 function actionButtons(c,id){
- var call=c.phone?'<a class="btn btn-dark" href="tel:'+esc(String(c.phone).replace(/[^+0-9]/g,''))+'">📞 Zavolat</a>':'';
+ var callPhone=c.phone||c.customerPhone||c.customer_phone||c.telefon||'';var call=callPhone?'<a class="btn btn-dark callBtn" href="tel:'+esc(String(callPhone).replace(/[^+0-9]/g,''))+'">📞 Volat zákazníkovi</a>':'';
  var main='',small='';
- if(c.status==='new'||c.status==='nova'){main='<button class="btn-green" type="button" data-action="accept" data-id="'+esc(id)+'">✅ Přijmout</button>';small='<button class="btn-red" type="button" data-action="reject" data-id="'+esc(id)+'">Odmítnout</button>';}
- else if(c.status==='confirmed'){main='<button class="btn-green" type="button" data-action="at-pickup" data-id="'+esc(id)+'">📍 Na místě</button>';small='<button class="btn-blue" type="button" data-action="nav-pickup" data-id="'+esc(id)+'">🧭 Navigovat</button>';}
- else if(c.status==='at_pickup'){main='<button class="btn-green" type="button" data-action="start-ride" data-id="'+esc(id)+'">▶ Zahájit jízdu na vykládku</button>';small='<button class="btn-blue" type="button" data-action="nav-dropoff" data-id="'+esc(id)+'">🧭 Navigovat</button>';}
- else if(c.status==='onboard'||c.status==='arrived'){main='<button class="btn-green" type="button" data-action="finish" data-id="'+esc(id)+'">🏁 Ukončit jízdu</button>';small='<button class="btn-blue" type="button" data-action="nav-dropoff" data-id="'+esc(id)+'">🧭 Navigovat</button>';}
+ if((c.status==='new'||c.status==='nova')&&c.source!=='ridic'){main='<button class="btn-green" type="button" data-action="accept" data-id="'+esc(id)+'">✅ Přijmout</button>';small='<button class="btn-red" type="button" data-action="reject" data-id="'+esc(id)+'">Odmítnout</button>';}
+ else if(c.status==='confirmed'||((c.status==='new'||c.status==='nova')&&c.source==='ridic')){main='<button class="btn-green" type="button" data-action="loaded" data-id="'+esc(id)+'">✅ Zákazník naložen</button>';small='<button class="btn-blue" type="button" data-action="nav-pickup" data-id="'+esc(id)+'">🧭 Navigovat</button>';}
+ else if(c.status==='at_pickup'){main='<button class="btn-green" type="button" data-action="loaded" data-id="'+esc(id)+'">✅ Zákazník naložen</button>';small='<button class="btn-blue" type="button" data-action="nav-dropoff" data-id="'+esc(id)+'">🧭 Navigovat</button>';}
+ else if(c.status==='onboard'||c.status==='arrived'){main='<button class="btn-green" type="button" data-action="finish" data-id="'+esc(id)+'">🏁 Zákazník vyložen</button>';small='<button class="btn-blue" type="button" data-action="nav-dropoff" data-id="'+esc(id)+'">🧭 Navigovat</button>';}
  else{small='<button class="btn-red" type="button" data-action="delete" data-id="'+esc(id)+'">Smazat</button>';}
- return main+'<div class="row">'+small+call+'</div><button class="btn-green" type="button" data-action="sms" data-id="'+esc(id)+'">📱 Odeslat SMS se smlouvou</button><button class="btn-dark" type="button" data-action="edit-addresses" data-id="'+esc(id)+'">✏️ Upravit adresy nakládky / vykládky</button><button class="btn-dark" type="button" data-action="print" data-id="'+esc(id)+'">🖨️ Tisk / PDF smlouvy</button>';
+ var activeRide=['confirmed','at_pickup','onboard','arrived'].indexOf(c.status)>-1||((c.status==='new'||c.status==='nova')&&c.source==='ridic');if(activeRide)return main+call;return main+'<div class="row">'+small+call+'</div><button class="btn-green" type="button" data-action="sms" data-id="'+esc(id)+'">📱 Odeslat SMS se smlouvou</button><button class="btn-dark" type="button" data-action="edit-addresses" data-id="'+esc(id)+'">✏️ Upravit adresy nakládky / vykládky</button><button class="btn-dark" type="button" data-action="print" data-id="'+esc(id)+'">🖨️ Tisk / PDF smlouvy</button>';
 }
-function renderContracts(){var hasNew=Object.keys(contractsCache||{}).some(function(id){var s=(contractsCache[id]||{}).status;return s==='new'||s==='nova';});if(!hasNew){stopSiren();var b=$('orderBanner');if(b)b.classList.add('hidden');}
+function renderContracts(){var hasNew=Object.keys(contractsCache||{}).some(function(id){var c=contractsCache[id]||{};return (c.status==='new'||c.status==='nova')&&c.source!=='ridic';});if(!hasNew){stopSiren();var b=$('orderBanner');if(b)b.classList.add('hidden');}
  var ids=Object.keys(contractsCache).filter(function(id){return id!=='__contract_counter__'&&!isCouponContract(contractsCache[id]);}).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
  if(!ids.length){$('contracts').innerHTML='<p class="muted">Zatím žádné smlouvy ani objednávky.</p>';var doneBtn0=$('doneBtn');if(doneBtn0)doneBtn0.textContent='🏁 Ukončené jízdy (0)';var doneBox0=$('doneContracts');if(doneBox0)doneBox0.innerHTML='<p class="muted">Zatím žádné ukončené jízdy.</p>';renderFlow();return;}
  var contractCard=function(id){
@@ -218,8 +218,8 @@ document.addEventListener('click',function(ev){
  var action=btn.getAttribute('data-action'),id=btn.getAttribute('data-id');
  if(action==='accept')acceptOrder(id);
  else if(action==='reject')rejectOrder(id);
- else if(action==='at-pickup')setStage(id,'at_pickup');
- else if(action==='start-ride')setStage(id,'onboard');
+ else if(action==='loaded'||action==='at-pickup'||action==='start-ride')loadedOrder(id);
+ 
  else if(action==='finish')finishOrder(id);
  else if(action==='nav-pickup')navigateTo(id,'pickup');
  else if(action==='nav-dropoff')navigateTo(id,'dropoff');
@@ -230,7 +230,7 @@ function acceptOrder(id){var c=contractsCache[id];if(!c)return;stopSiren();unloc
 function rejectOrder(id){var c=contractsCache[id];if(!c||!confirm('Opravdu odmítnout tuto objednávku? Zákazník uvidí, že byla zrušena.'))return;stopSiren();var now=Date.now();var jobs=[db.ref('contracts/'+id).update({status:'cancelled',updatedAt:now})];if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).update({status:'cancelled',updatedAt:now,location:null}));Promise.all(jobs).then(function(){$('newOrderAlert').style.display='none';}).catch(function(e){alert('Odmítnutí se nepodařilo: '+e.message);startSiren();});}
 function setStage(id,status){db.ref('contracts/'+id).update({status:status,updatedAt:Date.now()}).catch(function(e){alert('Změna stavu se nepodařila: '+e.message);});}
 function finishOrder(id){var c=contractsCache[id];if(!c)return;function done(to){var now=Date.now();var upd={status:'done',updatedAt:now};if(to)upd.to=to;var jobs=[db.ref('contracts/'+id).update(upd)];if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).update({status:'done',updatedAt:now,location:null}));Promise.all(jobs).then(function(){var a=$('newOrderAlert');a.style.display='block';a.textContent=to?'🏁 Jízda ukončená, vykládka uložena podle čerstvé GPS. Zpět na příjem objednávek.':'🏁 Jízda ukončená. GPS vykládky se nepodařilo čerstvě určit, původní vykládka zůstala beze změny.';}).catch(function(e){alert('Ukončení se nepodařilo: '+e.message);});}if(!navigator.geolocation){done(null);return;}navigator.geolocation.getCurrentPosition(function(pos){lastLocation={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy,updatedAt:Date.now()};var base=String(c.to||'').replace(/\s*\(-?\d+\.\d+,\s*-?\d+\.\d+\)\s*$/,'');done((base?base+' ':'')+'('+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5)+')');},function(){done(null);},{enableHighAccuracy:true,maximumAge:0,timeout:10000});}
-function deleteOrder(id){var c=contractsCache[id]||{};var old=document.getElementById('ptDeleteConfirm');if(old)old.remove();var box=document.createElement('div');box.id='ptDeleteConfirm';box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';box.innerHTML='<div style="background:#fff;color:#111;border-radius:18px;padding:24px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)"><div style="font-size:22px;font-weight:800;margin-bottom:12px">Opravdu smazat smlouvu '+(c.orderCode||'')+'?</div><p style="margin:0 0 20px">Tuto akci nepůjde vrátit.</p><button id="ptDeleteYes" style="background:#dc2626;color:#fff;border:0;border-radius:999px;padding:14px 24px;font-size:18px;font-weight:800;margin:4px">Ano, smazat</button><button id="ptDeleteNo" style="background:#e5e7eb;color:#111;border:0;border-radius:999px;padding:14px 24px;font-size:18px;font-weight:700;margin:4px">Ne</button></div>';document.body.appendChild(box);document.getElementById('ptDeleteNo').onclick=function(){box.remove();};document.getElementById('ptDeleteYes').onclick=function(){box.remove();var jobs=[db.ref('contracts/'+id).remove()];if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).remove());Promise.all(jobs).catch(function(e){alert('Smazání se nepodařilo: '+e.message);});};}
+function freshGpsAddress(cb){function manual(){var v=prompt('Čerstvou GPS polohu se nepodařilo zjistit. Zadej prosím aktuální adresu ručně:','');v=(v||'').trim();cb(v?{text:v,lat:null,lng:null}:null);}if(!navigator.geolocation){manual();return;}navigator.geolocation.getCurrentPosition(function(pos){if(pos.timestamp&&Date.now()-pos.timestamp>120000){manual();return;}var lat=pos.coords.latitude,lng=pos.coords.longitude;lastLocation={lat:lat,lng:lng,accuracy:pos.coords.accuracy,updatedAt:Date.now()};var coords='('+lat.toFixed(5)+', '+lng.toFixed(5)+')';fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+lat+'&lon='+lng+'&zoom=18&addressdetails=1').then(function(r){return r.json();}).then(function(d){cb({text:((d&&d.display_name)?d.display_name+' ':'')+coords,lat:lat,lng:lng});}).catch(function(){cb({text:coords,lat:lat,lng:lng});});},function(){manual();},{enableHighAccuracy:true,maximumAge:0,timeout:10000});} function loadedOrder(id){var c=contractsCache[id];if(!c||c.status==='onboard'||c.status==='done'||window._loadedBusy)return;window._loadedBusy=true;freshGpsAddress(function(pick){window._loadedBusy=false;if(!pick){alert('Poloha nakládky nebyla zapsána. Zkontroluj GPS a klepni znovu na Zákazník naložen.');return;}var now=Date.now();var upd={status:'onboard',pickupGps:pick.text,pickupLat:pick.lat,pickupLng:pick.lng,pickupAt:now,loadedAt:now,startedAt:c.startedAt||now,updatedAt:now};if(!c.from||c.source==='ridic'){upd.from=pick.text;upd.route='Nakládka: '+pick.text+' → Vykládka: '+(c.to||'');}db.ref('contracts/'+id).update(upd).then(function(){Object.assign(c,upd);contractsCache[id]=c;renderContracts();}).catch(function(err){alert('Naložení se nepodařilo uložit: '+(err&&err.message?err.message:err));});});} function finishOrder(id){var c=contractsCache[id];if(!c||c.status==='done'||window._finishBusy)return;window._finishBusy=true;freshGpsAddress(function(pick){if(!pick){window._finishBusy=false;alert('Poloha vykládky nebyla zapsána, jízda nebyla ukončena. Zkontroluj GPS a klepni znovu na Zákazník vyložen.');return;}var now=Date.now();var baseTo=String(c.to||'').replace(/\s*\(-?\d+\.\d+,\s*-?\d+\.\d+\)\s*$/,'');var toText=baseTo&&pick.text.indexOf(baseTo)===-1?baseTo+' – vyloženo: '+pick.text:pick.text;var upd={status:'done',to:toText,dropoffGps:pick.text,dropoffLat:pick.lat,dropoffLng:pick.lng,dropoffAt:now,finishedAt:now,updatedAt:now};var p=parseFloat(String(c.price==null?'':c.price).replace(',','.'));var localRide=String(c.to||'').indexOf('Varnsdorf místní')>-1||String(c.route||'').indexOf('Varnsdorf místní')>-1||(String(c.from||'').indexOf('Varnsdorf')>-1&&String(pick.text||'').indexOf('Varnsdorf')>-1);if(localRide||p===70||p===80)upd.price=(typeof isWeekendPrice==='function'&&isWeekendPrice(new Date(now)))?70:80;upd.route='Nakládka: '+(c.from||c.pickupGps||'')+' → Vykládka: '+toText;var jobs=[db.ref('contracts/'+id).update(upd)];if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).update({status:'done',updatedAt:now,location:null}));Promise.all(jobs).then(function(){window._finishBusy=false;Object.assign(c,upd);contractsCache[id]=c;renderContracts();sendSmsContract(id);}).catch(function(err){window._finishBusy=false;alert('Ukončení se nepodařilo uložit: '+(err&&err.message?err.message:err));});});} function deleteOrder(id){var c=contractsCache[id]||{};var old=document.getElementById('ptDeleteConfirm');if(old)old.remove();var box=document.createElement('div');box.id='ptDeleteConfirm';box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';box.innerHTML='<div style="background:#fff;color:#111;border-radius:18px;padding:24px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)"><div style="font-size:22px;font-weight:800;margin-bottom:12px">Opravdu smazat smlouvu '+(c.orderCode||'')+'?</div><p style="margin:0 0 20px">Tuto akci nepůjde vrátit.</p><button id="ptDeleteYes" style="background:#dc2626;color:#fff;border:0;border-radius:999px;padding:14px 24px;font-size:18px;font-weight:800;margin:4px">Ano, smazat</button><button id="ptDeleteNo" style="background:#e5e7eb;color:#111;border:0;border-radius:999px;padding:14px 24px;font-size:18px;font-weight:700;margin:4px">Ne</button></div>';document.body.appendChild(box);document.getElementById('ptDeleteNo').onclick=function(){box.remove();};document.getElementById('ptDeleteYes').onclick=function(){box.remove();var jobs=[db.ref('contracts/'+id).remove()];if(c.trackingToken)jobs.push(db.ref('order_tracking/'+c.trackingToken).remove());Promise.all(jobs).catch(function(e){alert('Smazání se nepodařilo: '+e.message);});};}
 
 /* Trvalé číslování smluv: číslo se atomicky rezervuje ve Firebase (uzel
    contract_counter, jen účet řidiče), takže se po smazání smluv, resetu
@@ -267,7 +267,7 @@ var ROUTES=[{to:'Varnsdorf místní (do 2,5 km)',km:'do 2,5',price:80,weekend:70
  msg('addMsg','Rezervuji číslo smlouvy…',true);
  reserveContractNumber(route,now).then(function(no){
   var code=contractCode(no,route,now),customer='Zákazník '+no+' / přepravní smlouva č. '+code,price=routePrice(route),dateStr=now.toLocaleDateString('cs-CZ'),timeStr=now.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}),from='Varnsdorf',to=($('cTo').value.trim()||route.to)+((!$('cTo').value.trim()||$('cTo').value.trim()===route.to)&&route.lat?' ('+route.lat+', '+route.lng+')':'');
-  var data={name:customer,phone:customerPhone,from:from,to:to,route:'Nakládka: '+from+' → Vykládka: '+to+' ('+route.km+' km)',date:dateStr,time:timeStr,price:price,note:$('cNote').value.trim(),status:'new',source:'ridic',orderCode:code,createdAt:Date.now()};
+  var data={name:customer,phone:customerPhone,from:from,to:to,route:'Nakládka: '+from+' → Vykládka: '+to+' ('+route.km+' km)',date:dateStr,time:timeStr,price:price,note:$('cNote').value.trim(),status:'confirmed',source:'ridic',orderCode:code,createdAt:Date.now()};
   if(!data.phone)delete data.phone;
   msg('addMsg','Číslo '+code+' rezervováno. Ukládám smlouvu, zjišťuji adresu nakládky z GPS…',true);
   pickupAddress(function(pick){
