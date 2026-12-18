@@ -69,8 +69,8 @@ html,body{overflow-x:hidden;max-width:100%}img,iframe,video{max-width:100%}.guid
 </section>
 <section class="card">
 <h2>Smlouvy a objednávky</h2>
-<p class="muted">Přehled všech objednávek. Aktuální jízda se ovládá hlavně v okně nad mapou nahoře.</p>
-<div id="contracts"><p class="muted">Načítám…</p></div>
+<p class="muted">Aktivní a čekající objednávky. Ukončené jízdy najdeš v samostatném okně přes tlačítko níže. Aktuální jízda se ovládá hlavně v okně nad mapou nahoře.</p>
+<div id="contracts"><p class="muted">Načítám…</p></div><button id="doneBtn" class="btn-dark" type="button" data-action="open-done" aria-haspopup="dialog" aria-expanded="false">🏁 Ukončené jízdy (0)</button><div id="doneOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="Ukončené jízdy" style="position:fixed;inset:0;z-index:9998;background:#0a0a0a;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 12px calc(28px + env(safe-area-inset-bottom))"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">🏁 Ukončené jízdy</h2><button class="btn-dark" type="button" data-action="close-done" aria-label="Zavřít ukončené jízdy" style="width:auto;margin:0;padding:12px 18px">✕ Zavřít</button></div><div id="doneContracts"><p class="muted">Načítám…</p></div><button class="btn-dark" type="button" data-action="close-done">Zavřít</button></div></div>
 </section>
 <section class="card"><details><summary style="font-size:22px;font-weight:bold;cursor:pointer">🎁 Dárkové kupóny (rozbalit)</summary>
 <p class="muted">Hodnoty 1 000 / 1 500 / 2 000 Kč, prodej za 90 % ceny. Kupón platí až po aktivaci.</p>
@@ -192,8 +192,8 @@ function actionButtons(c,id){
 }
 function renderContracts(){var hasNew=Object.keys(contractsCache||{}).some(function(id){var s=(contractsCache[id]||{}).status;return s==='new'||s==='nova';});if(!hasNew){stopSiren();var b=$('orderBanner');if(b)b.classList.add('hidden');}
  var ids=Object.keys(contractsCache).filter(function(id){return id!=='__contract_counter__'&&!isCouponContract(contractsCache[id]);}).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
- if(!ids.length){$('contracts').innerHTML='<p class="muted">Zatím žádné smlouvy ani objednávky.</p>';renderFlow();return;}
- $('contracts').innerHTML=ids.map(function(id){
+ if(!ids.length){$('contracts').innerHTML='<p class="muted">Zatím žádné smlouvy ani objednávky.</p>';var doneBtn0=$('doneBtn');if(doneBtn0)doneBtn0.textContent='🏁 Ukončené jízdy (0)';var doneBox0=$('doneContracts');if(doneBox0)doneBox0.innerHTML='<p class="muted">Zatím žádné ukončené jízdy.</p>';renderFlow();return;}
+ var contractCard=function(id){
   var c=contractsCache[id]||{};var route=c.route||c.text||c.message||((c.from||'')+(c.to?' → '+c.to:''));var isNew=c.status==='new'||c.status==='nova';
   return '<article class="contract'+(isNew?' new':'')+'">'+statusBadge(c)
    +(c.orderCode?' <span class="badge">'+esc(c.orderCode)+'</span>':'')
@@ -204,8 +204,8 @@ function renderContracts(){var hasNew=Object.keys(contractsCache||{}).some(funct
    +((c.date||c.time)?'<p>'+esc((c.date||'')+' '+(c.time||''))+'</p>':'')
    +(c.note?'<p>'+esc(c.note)+'</p>':'')
    +(c.createdAt?'<p class="muted">Přijato: '+fmt(c.createdAt)+'</p>':'')
-   +actionButtons(c,id)+'</article>';
- }).join('');
+   +actionButtons(c,id)+'</article>';};var doneIds=ids.filter(function(id){return (contractsCache[id]||{}).status==='done';});var activeIds=ids.filter(function(id){return (contractsCache[id]||{}).status!=='done';});var doneBtn=$('doneBtn');if(doneBtn)doneBtn.textContent='🏁 Ukončené jízdy ('+doneIds.length+')';$('contracts').innerHTML=activeIds.length?activeIds.map(contractCard).join(''):'<p class="muted">Žádné aktivní ani čekající objednávky.</p>';var doneBox=$('doneContracts');if(doneBox)doneBox.innerHTML=doneIds.length?doneIds.map(contractCard).join(''):'<p class="muted">Zatím žádné ukončené jízdy.</p>';
+ /* Ukončené jízdy se vykreslují do samostatného okna výše. */
  renderFlow();
 }
 function listenContracts(){
@@ -223,7 +223,7 @@ document.addEventListener('click',function(ev){
  else if(action==='finish')finishOrder(id);
  else if(action==='nav-pickup')navigateTo(id,'pickup');
  else if(action==='nav-dropoff')navigateTo(id,'dropoff');
- else if(action==='delete')deleteOrder(id);else if(action==='print')printContract(id);else if(action==='sms')sendSmsContract(id);else if(action==='edit-addresses')editContractAddresses(id);
+ else if(action==='open-done'){var doneOverlay=$('doneOverlay');if(doneOverlay){doneOverlay.classList.remove('hidden');doneOverlay.scrollTop=0;}btn.setAttribute('aria-expanded','true');}else if(action==='close-done'){var doneOverlay2=$('doneOverlay');if(doneOverlay2)doneOverlay2.classList.add('hidden');var doneBtn2=$('doneBtn');if(doneBtn2)doneBtn2.setAttribute('aria-expanded','false');}else if(action==='delete')deleteOrder(id);else if(action==='print')printContract(id);else if(action==='sms')sendSmsContract(id);else if(action==='edit-addresses')editContractAddresses(id);
 });
 function navigateTo(id,kind){var c=contractsCache[id];if(!c)return;var dest=destination(c,kind);if(!dest){alert('V objednávce není cíl pro navigaci.');return;}window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest),'_blank');}
 function acceptOrder(id){var c=contractsCache[id];if(!c)return;stopSiren();unlockSound();startGps();var now=Date.now();var jobs=[db.ref('contracts/'+id).update({status:'confirmed',confirmedAt:now,updatedAt:now})];if(c.trackingToken){var tracking={status:'confirmed',confirmedAt:now,updatedAt:now,expiresAt:now+6*60*60*1000};if(lastLocation)tracking.location=lastLocation;jobs.push(db.ref('order_tracking/'+c.trackingToken).update(tracking));}Promise.all(jobs).then(function(){$('newOrderAlert').style.display='none';}).catch(function(e){alert('Přijetí se nepodařilo: '+e.message);startSiren();});}
