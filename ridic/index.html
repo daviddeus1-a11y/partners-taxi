@@ -57,16 +57,7 @@ html,body{overflow-x:hidden;max-width:100%}img,iframe,video{max-width:100%}.guid
 <div id="flowSheet" class="flowSheet"><h2>Načítám…</h2></div>
 </section>
 <section class="card">
-<h2>Stav řidiče</h2><button id="driveBtn" class="driveBtn" type="button">🚗 Zapnout režim jízdy</button><p id="driveText" class="muted" role="status">Jedním stiskem zapne ONLINE, WakeLock (obrazovka zůstane zapnutá), zvuk i GPS.</p><div id="stateText" class="bigstate">Načítám stav…</div>
-<p class="muted">Stav včetně důvodu se ukáže na webu. U důvodu „vyjetý na zakázce“ web zákazníkům napíše, aby volali 774 419 608.</p>
-<label for="reason">Důvod při OFFLINE</label>
-<select id="reason">
-<option value="zakazka">OFFLINE – vyjetý na zakázce</option>
-<option value="prace">OFFLINE – v práci</option>
-<option value="bolt">OFFLINE – na jízdě Bolt</option>
-<option value="pryc">OFFLINE – jedu pryč</option>
-</select><p id="reasonHint" class="muted" style="margin-top:8px"></p>
-<div class="row"><button id="onlineBtn" class="btn-green" type="button">🟢 ONLINE</button><button id="offlineBtn" class="btn-red" type="button">🔴 OFFLINE</button></div>
+<h2>Stav řidiče</h2><button id="driveBtn" class="driveBtn" type="button">🚗 Zapnout režim jízdy</button><p id="driveText" class="muted" role="status">Jedním stiskem zapne ONLINE, WakeLock (obrazovka zůstane zapnutá), zvuk i GPS.</p><button id="stateToggleBtn" class="btn-red" type="button" style="width:100%;font-size:24px;padding:24px">🔴 OFFLINE</button>
 <div id="stateMsg" class="msg" role="status"></div>
 </section>
 <section class="card">
@@ -108,21 +99,21 @@ html,body{overflow-x:hidden;max-width:100%}img,iframe,video{max-width:100%}.guid
 var firebaseConfig={apiKey:'AIzaSyBz6QyqgFG1oJvIvdxLwEBJKWxgjHud7jU',authDomain:'taxi-varnsdorf-774419608.firebaseapp.com',databaseURL:'https://taxi-varnsdorf-774419608-default-rtdb.firebaseio.com',projectId:'taxi-varnsdorf-774419608',storageBucket:'taxi-varnsdorf-774419608.firebasestorage.app',messagingSenderId:'60469387346',appId:'1:60469387346:web:093754bb4b464edc9cbf8b'};
 firebase.initializeApp(firebaseConfig);
 var auth=firebase.auth(),db=firebase.database();
-var REASONS={zakazka:'vyjetý na zakázce',prace:'v práci',bolt:'na jízdě Bolt',pryc:'jedu pryč'};
+
 var currentUser=null,contractsCache={},contractCounterValue=null,initialLoaded=false,lastLocation=null,gpsWatchId=null,lastGpsWrite=0,audioCtx=null,sirenTimer=null,sirenVibrateTimer=null,sirenOsc=null,sirenGain=null,sirenTest=false,sirenTimeout=null,wakeLock=null,wakeLockWanted=false,wakeLockRequesting=false,currentOnline=null,currentMapKey='';
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function msg(id,text,ok){var e=$(id);e.textContent=text||'';e.className='msg '+(ok?'ok':'err');}
 function fmt(ts){return ts?new Date(ts).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';}
-(function(){var h=new Date().getHours();$('reason').value=h<12?'zakazka':'prace';$('reasonHint').textContent=h<12?'Dopoledne je předvybraný důvod: vyjetý na zakázce. Zákazníci pak mají volat.':'Důvod můžeš před stiskem OFFLINE změnit.';})();
+
 $('loginBtn').addEventListener('click',function(){unlockSound();msg('loginMsg','Přihlašuji…',true);auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(function(){return auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);}).catch(function(e){msg('loginMsg','Přihlášení se nepodařilo: '+e.message,false);});});
 $('logoutBtn').addEventListener('click',function(){stopSiren();releaseWakeLock();stopGps();auth.signOut();});
 auth.onAuthStateChanged(function(user){if(user&&user.uid!=='qrZ86Di8JFSRVxWFyzdHFgIuOLp2'){msg('loginMsg','Tento účet nemá oprávnění řidiče.',false);auth.signOut();user=null;}currentUser=user;$('loginCard').classList.toggle('hidden',!!user);$('app').classList.toggle('hidden',!user);if(!user)return;$('who').textContent=user.email||'Řidič';loadState();listenContracts();listenContractCounter();renderFlow();if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(function(p){if(p.state==='granted')startGps();}).catch(function(){});}});
-function renderState(d){if(!d){$('stateText').textContent='Stav zatím není nastavený';renderFlow();return;}currentOnline=d.online===true||d.isOnline===true;if(currentOnline)requestWakeLock();else releaseWakeLock();if(currentOnline)$('stateText').textContent='🟢 ONLINE';else{$('stateText').textContent='🔴 OFFLINE'+(d.reason?' – '+(REASONS[d.reason]||d.reasonLabel||d.reason):'');if(d.reason&&REASONS[d.reason])$('reason').value=d.reason;}renderFlow();}
+function renderState(d){var b=document.getElementById('stateToggleBtn');if(!d){if(b){b.className='btn-red';b.textContent='🔴 OFFLINE';}renderFlow();return;}currentOnline=d.online===true||d.isOnline===true;if(currentOnline)requestWakeLock();else releaseWakeLock();if(b){b.className=currentOnline?'btn-green':'btn-red';b.textContent=currentOnline?'🟢 ONLINE':'🔴 OFFLINE';}renderFlow();}
 function loadState(){db.ref('driver_status').on('value',function(s){renderState(s.val());});}
-function setState(online){if(!currentUser)return;var now=Date.now(),reason=online?'':$('reason').value;var data={online:online,isOnline:online,lastSeen:now,updatedAt:now,reason:reason,reasonLabel:online?'':REASONS[reason]};Promise.all([db.ref('driver_status').set(data),db.ref('driver_online').set(online),db.ref('presence/driver').set({isOnline:online,lastSeen:now,heartbeat:now})]).then(function(){msg('stateMsg',online?'Jsi ONLINE.':'Jsi OFFLINE – '+REASONS[reason]+'.',true);}).catch(function(e){msg('stateMsg','Stav se nepodařilo uložit: '+e.message,false);});}
-$('onlineBtn').addEventListener('click',function(){unlockSound();requestWakeLock();setState(true);});
-$('offlineBtn').addEventListener('click',function(){unlockSound();stopSiren();releaseWakeLock();setState(false);});
+function setState(online){if(!currentUser)return;var now=Date.now();var data={online:online,isOnline:online,lastSeen:now,updatedAt:now,reason:'',reasonLabel:''};Promise.all([db.ref('driver_status').set(data),db.ref('driver_online').set(online),db.ref('presence/driver').set({isOnline:online,lastSeen:now,heartbeat:now})]).then(function(){msg('stateMsg',online?'Jsi ONLINE.':'Jsi OFFLINE.',true);}).catch(function(e){msg('stateMsg','Stav se nepodařilo uložit: '+e.message,false);});}
+document.getElementById('stateToggleBtn').addEventListener('click',function(){unlockSound();if(currentOnline){stopSiren();releaseWakeLock();setState(false);}else{requestWakeLock();setState(true);}});
+
 setInterval(function(){if(!currentUser||currentOnline===null)return;var now=Date.now();db.ref('driver_status').update({lastSeen:now,updatedAt:now}).catch(function(){});db.ref('presence/driver').update({lastSeen:now,heartbeat:now}).catch(function(){});},60000);
 function unlockSound(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}}
 function beep(){unlockSound();if(!audioCtx)return;[0,0.35,0.7].forEach(function(delay){var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=880;g.gain.value=0.25;o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+0.25);});}
@@ -220,7 +211,7 @@ function renderContracts(){var hasNew=Object.keys(contractsCache||{}).some(funct
 function listenContracts(){
  var ref=db.ref('contracts');
  ref.on('value',function(s){contractsCache=s.val()||{};renderContracts();initialLoaded=true;},function(e){$('contracts').innerHTML='<p class="err">Objednávky se nepodařilo načíst: '+esc(e.message)+'</p>';});
- ref.on('child_added',function(s){if(!initialLoaded)return;var c=s.val()||{};if(c.source==='ridic'||isCouponContract(c))return;if(c.status!=='new'&&c.status!=='nova')return;startSiren();var a=$('newOrderAlert');a.style.display='block';a.textContent='🔔 Nová objednávka '+(c.orderCode||'')+': '+destination(c,'pickup')+' → '+destination(c,'dropoff');window.scrollTo({top:0,behavior:'smooth'});if('Notification' in window&&Notification.permission==='granted')new Notification('Nová objednávka Partners Taxi',{body:destination(c,'pickup')+' → '+destination(c,'dropoff')});});
+ ref.on('child_added',function(s){if(!initialLoaded)return;var c=s.val()||{};if(c.source==='ridic'||isCouponContract(c))return;if(c.status!=='new'&&c.status!=='nova')return;startSiren();try{if(window.AndroidOrder)window.AndroidOrder.notifyNewOrder('Nová objednávka Partners Taxi',destination(c,'pickup')+' → '+destination(c,'dropoff'));}catch(e){}var a=$('newOrderAlert');a.style.display='block';a.textContent='🔔 Nová objednávka '+(c.orderCode||'')+': '+destination(c,'pickup')+' → '+destination(c,'dropoff');window.scrollTo({top:0,behavior:'smooth'});if('Notification' in window&&Notification.permission==='granted')new Notification('Nová objednávka Partners Taxi',{body:destination(c,'pickup')+' → '+destination(c,'dropoff')});});
 }
 document.addEventListener('click',function(ev){
  var btn=ev.target.closest?ev.target.closest('[data-action]'):null;if(!btn)return;
