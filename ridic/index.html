@@ -26,7 +26,7 @@ h2{font-size:22px;margin-bottom:12px}.bigstate{font-size:26px;font-weight:900;ma
 .flow{position:relative;border-radius:24px;overflow:hidden;border:1px solid #26302a;margin-bottom:18px;background:#111;min-height:430px}
 #flowMap{width:100%;height:430px;border:0;display:block;background:#1a1a1a}
 .flowSheet{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(8,13,10,.97);border:2px solid #00c853;border-radius:20px;padding:16px;box-shadow:0 14px 44px rgba(0,0,0,.55)}
-.flowSheet.incoming{border-color:#ffb300}
+.flowSheet.incoming{border-color:#ffb300} .flow.overlay{position:fixed;inset:0;z-index:9999;margin:0;border:0;border-radius:0;min-height:100dvh;background:#0a0a0a} .flow.overlay #flowMap{height:100dvh} .flow.overlay .flowSheet{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-height:72dvh;overflow:auto} body.rideOverlay{overflow:hidden}
 .flowSheet h2{margin:0 0 8px;font-size:23px}
 .flowSheet p{font-size:18px;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
 .flowSheet .price{font-size:24px;font-weight:900;color:#00e676}
@@ -52,7 +52,7 @@ html,body{overflow-x:hidden;max-width:100%}img,iframe,video{max-width:100%}.guid
 <main id="app" class="hidden">
 <div class="topbar"><strong id="who"></strong><button id="logoutBtn" class="logout" type="button">Odhlásit</button></div>
 <div id="newOrderAlert" role="alert"></div>
-<section class="flow" aria-label="Mapa a aktuální objednávka">
+<section id="flowSection" class="flow" aria-label="Mapa a aktuální objednávka">
 <iframe id="flowMap" title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
 <div id="flowSheet" class="flowSheet"><h2>Načítám…</h2></div>
 </section>
@@ -137,7 +137,7 @@ function isCouponContract(c){if(!c)return false;if(c.from==='Kupón')return true
 }
 function renderFlow(){
  if(!currentUser)return;
- var sheet=$('flowSheet'),a=activeOrder();var flowKey=a?(a.id+'|'+a.c.status+'|'+(a.c.from||'')+'|'+(a.c.to||'')+'|'+(a.c.route||'')+'|'+(a.c.price||'')+'|'+(a.c.phone||'')+'|'+(a.c.name||'')):'none|'+currentOnline+'|'+(lastLocation?lastLocation.lat.toFixed(3)+','+lastLocation.lng.toFixed(3):'');if(flowKey===window.__lastFlowKey)return;window.__lastFlowKey=flowKey;
+ var sheet=$('flowSheet'),a=activeOrder();var flowSection=$('flowSection');if(flowSection)flowSection.classList.toggle('overlay',!!a);document.body.classList.toggle('rideOverlay',!!a);var flowKey=a?(a.id+'|'+a.c.status+'|'+(a.c.from||'')+'|'+(a.c.to||'')+'|'+(a.c.route||'')+'|'+(a.c.price||'')+'|'+(a.c.phone||'')+'|'+(a.c.name||'')):'none|'+currentOnline+'|'+(lastLocation?lastLocation.lat.toFixed(3)+','+lastLocation.lng.toFixed(3):'');if(flowKey===window.__lastFlowKey)return;window.__lastFlowKey=flowKey;
  if(!a){
   sheet.className='flowSheet';
   setMap(lastLocation?lastLocation.lat.toFixed(3)+','+lastLocation.lng.toFixed(3):'Varnsdorf');
