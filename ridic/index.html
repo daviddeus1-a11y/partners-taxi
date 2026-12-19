@@ -586,7 +586,7 @@ window.findCoupon=function(text){
   deductCoupon(code);
 };
 
- function patchButtons(){
+function patchButtons(){
   if(document.getElementById('couponTypeButtons'))return;
   var novy=[].slice.call(document.querySelectorAll('button')).filter(function(b){return /^Nový\s+(1\s?000|1\s?500|2\s?000)\s*Kč$/.test(b.textContent.trim());});
   if(!novy.length)return;
