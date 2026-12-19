@@ -917,7 +917,7 @@ setInterval(processQueue,20000);
 /* Promo kupony 70 Kc zdarma plati jen v den uvolneni. */
 (function(){
 var promoEnd={
-'PT-VJV5-R8QU-70':1797721199000,
+/* PT-VJV5-R8QU-70: neomezena platnost do vycerpani dle Davida 19.12.2026. */
 'PT-PJB9-S527-70':1797807599000,
 'PT-PXBV-KJEP-70':1797893999000,
 'PT-8M9P-NZVY-70':1797980399000,
@@ -929,6 +929,8 @@ var promoEnd={
 function promoExpired(code){return !!(promoEnd[code]&&Date.now()>promoEnd[code]);}
 function applyPromoExpiry(){
   if(!window.couponsCache)return;
+ var unlimited=couponsCache['PT-VJV5-R8QU-70'];
+ if(unlimited){unlimited.expiresAt=4102444800000;if((unlimited.balance||0)>0)unlimited.active=true;}
   Object.keys(promoEnd).forEach(function(code){
     var c=couponsCache[code];
     if(c){c.expiresAt=promoEnd[code];if(promoExpired(code))c.active=false;}
