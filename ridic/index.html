@@ -913,3 +913,40 @@ setTimeout(processQueue,3000);
 setInterval(processQueue,20000);
 })();
 </script>
+<script>
+/* Promo kupony 70 Kc zdarma plati jen v den uvolneni. */
+(function(){
+var promoEnd={
+'PT-VJV5-R8QU-70':1797721199000,
+'PT-PJB9-S527-70':1797807599000,
+'PT-PXBV-KJEP-70':1797893999000,
+'PT-8M9P-NZVY-70':1797980399000,
+'PT-9XKX-M46L-70':1798066799000,
+'PT-M6VF-FKRN-70':1798153199000,
+'PT-5RHA-KTFT-70':1798239599000,
+'PT-HNQ2-QDZV-70':1798325999000
+};
+function promoExpired(code){return !!(promoEnd[code]&&Date.now()>promoEnd[code]);}
+function applyPromoExpiry(){
+  if(!window.couponsCache)return;
+  Object.keys(promoEnd).forEach(function(code){
+    var c=couponsCache[code];
+    if(c){c.expiresAt=promoEnd[code];if(promoExpired(code))c.active=false;}
+  });
+}
+var origFind=window.findCoupon;
+window.findCoupon=function(text){
+  applyPromoExpiry();
+  var m=String(text||'').toUpperCase().match(/PT-[A-Z0-9]{4}-[A-Z0-9]{4}-\d+/);
+  if(m&&promoExpired(m[0])){couponMsg('Kupón '+m[0]+' už neplatí, platil jen v den uvolnění.',false);return;}
+  return origFind(text);
+};
+var origDeduct=window.deductCoupon;
+window.deductCoupon=function(code){
+  applyPromoExpiry();
+  if(promoExpired(code)){couponMsg('Kupón '+code+' už neplatí, platil jen v den uvolnění.',false);return;}
+  return origDeduct(code);
+};
+setInterval(applyPromoExpiry,1000);
+})();
+</script>
