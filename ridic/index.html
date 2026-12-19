@@ -571,7 +571,7 @@ window.printCoupon=function(code){
 
 window.findCoupon=function(text){
   var raw=String(text||'');
-  var m=raw.match(/PT-[A-Z0-9]{8}/i);
+  var m=raw.match(/PT-(?:[A-Z0-9]{8}|[A-Z0-9]{4}-[A-Z0-9]{4}-\d+)/i);
   if(!m){couponMsg('V QR kódu není kód kupónu Partners Taxi.',false);return;}
   var code=m[0].toUpperCase();
   var c=couponsCache[code];
@@ -581,11 +581,12 @@ window.findCoupon=function(text){
   if(kontrola&&String(kontrola)!==String(c.check)){couponMsg('Kontrolní číslo kupónu '+code+' nesouhlasí.',false);return;}
   if(!c.active){couponMsg(typeLabel(c.couponType)+' kupón '+code+', hodnota '+fmt(c.value)+' Kč, prodejní cena '+fmt(c.price||priceFor(c.couponType,c.value))+' Kč – není aktivní, nic se nečerpalo. Po prodeji ho aktivujte tlačítkem v seznamu.',false);return;}
   if(c.expiresAt&&Date.now()>c.expiresAt){couponMsg('Kupón '+code+' už neplatí (platnost do '+new Date(c.expiresAt).toLocaleDateString('cs-CZ')+').',false);return;}
+ if(c.balance<=0){couponMsg('Kupón '+code+' je vyčerpaný, zůstatek 0 Kč.',false);return;}
   couponMsg(typeLabel(c.couponType)+' kupón '+code+', zůstatek '+fmt(c.balance)+' Kč.',true);
   deductCoupon(code);
 };
 
-function patchButtons(){
+ function patchButtons(){
   if(document.getElementById('couponTypeButtons'))return;
   var novy=[].slice.call(document.querySelectorAll('button')).filter(function(b){return /^Nový\s+(1\s?000|1\s?500|2\s?000)\s*Kč$/.test(b.textContent.trim());});
   if(!novy.length)return;
