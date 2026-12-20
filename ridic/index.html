@@ -903,7 +903,7 @@ function gpsPick(cb){
     finish({lat:lat,lng:lng,text:coordsText(lat,lng)});
   }
   var ll=window.lastLocation;
-  if(ll&&typeof ll.lat==='number'&&Date.now()-(ll.ts||0)<90000){withAddr(ll.lat,ll.lng);return;}
+  if(ll&&typeof ll.lat==='number'&&Date.now()-((ll.ts||ll.updatedAt)||0)<90000){withAddr(ll.lat,ll.lng);return;}
   if(!navigator.geolocation){finish(ll&&typeof ll.lat==='number'?{lat:ll.lat,lng:ll.lng,text:coordsText(ll.lat,ll.lng)}:null);return;}
   var gt=setTimeout(function(){if(ll&&typeof ll.lat==='number')withAddr(ll.lat,ll.lng);else finish(null);},3500);
   navigator.geolocation.getCurrentPosition(
@@ -1025,5 +1025,122 @@ window.deductCoupon=function(code){
   return origDeduct(code);
 };
 setInterval(applyPromoExpiry,1000);
+})();
+</script>
+<!--PT-SMS-FIX-->
+<script>
+/* Oprava 20.12.2026: ukonceni jizdy na jedno klepnuti + SMS smlouva.
+   - Zákazník vyložen okamžitě ukončí jízdu v UI a uloží status done,
+     GPS vykládky se doplní až na pozadí a nikdy neblokuje ukončení.
+   - Po ukončení se vždy ukáže velké tlačítko Odeslat smlouvu zákazníkovi,
+     i když u smlouvy chybí telefon (pak si ho vyžádá a uloží).
+   - Telefon se bere ze všech variant polí a je vidět v archivu. */
+(function(){
+function telOf(c){if(!c)return '';var v=c.phone||c.customerPhone||c.customer_phone||c.telefon||c.Telefon||c.tel||'';return String(v).replace(/[^+0-9]/g,'').replace(/(?!^)\+/g,'');}
+window.customerPhoneOf=telOf;
+/* Nesoulad lastLocation.ts vs updatedAt: obě hodnoty držíme stejné,
+   aby čerstvá GPS šla použít všude, kde se kontroluje ts i updatedAt. */
+setInterval(function(){try{if(window.lastLocation){if(!lastLocation.ts&&lastLocation.updatedAt)lastLocation.ts=lastLocation.updatedAt;if(!lastLocation.updatedAt&&lastLocation.ts)lastLocation.updatedAt=lastLocation.ts;}}catch(e){}},1000);
+function freshLoc(){try{var ll=window.lastLocation;if(ll&&typeof ll.lat==='number'&&typeof ll.lng==='number'&&Date.now()-((ll.ts||ll.updatedAt)||0)<90000)return {lat:ll.lat,lng:ll.lng};}catch(e){}return null;}
+function dropoffInBackground(id){
+  function save(lat,lng){
+    var upd={dropoffLat:lat,dropoffLng:lng,dropoffGps:{lat:lat,lng:lng,at:Date.now()}};
+    function apply(addr){
+      if(addr){upd.dropoffAddress=addr;upd.to=addr;}
+      try{var c=contractsCache[id];if(c){Object.keys(upd).forEach(function(k){c[k]=upd[k];});contractsCache[id]=c;if(typeof backupContract==='function')backupContract(id,c);}}catch(e){}
+      try{db.ref('contracts/'+id).update(upd).then(function(){try{renderContracts();}catch(e){}}).catch(function(){});}catch(e){}
+    }
+    if(typeof addressFromCoords==='function'){try{addressFromCoords(lat,lng,function(a){apply(a||'');});return;}catch(e){}}
+    apply('');
+  }
+  var ll=freshLoc();
+  if(ll){save(ll.lat,ll.lng);return;}
+  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(function(p){try{lastLocation={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy||null,updatedAt:Date.now(),ts:Date.now()};}catch(e){}save(p.coords.latitude,p.coords.longitude);},function(){},{enableHighAccuracy:true,maximumAge:30000,timeout:10000});}
+}
+function ensureSmsButton(){
+  var id=window.__pendingSmsId;if(!id)return;
+  var c=(window.contractsCache||{})[id];if(!c)return;
+  if(c.status!=='done')c.status='done';
+  var sheet=document.getElementById('flowSheet');if(!sheet)return;
+  if(sheet.innerHTML.indexOf('Odeslat smlouvu zákazníkovi')>=0)return;
+  var tel=telOf(c);
+  if(tel){c.phone=tel;c.customerPhone=tel;}
+  document.body.classList.add('rideOverlay');
+  var flow=document.getElementById('flow');if(flow)flow.classList.add('overlay');
+  sheet.innerHTML='<h2>✅ Jízda ukončena</h2><p>Smlouva '+(c.orderCode?esc(c.orderCode):'')+' je hotová.</p>'
+    +(tel?'<p>📞 Telefon zákazníka: '+esc(tel)+'</p>':'<p>U smlouvy chybí telefon zákazníka – po klepnutí na tlačítko ho zadáte a uloží se ke smlouvě.</p>')
+    +'<button class="btn-green mainBtn" data-sms-contract="1" onclick="sendPendingSms()">📩 Odeslat smlouvu zákazníkovi</button>'
+    +(tel?'<a class="btn btn-blue" href="tel:'+esc(tel)+'">📞 Zavolat zákazníkovi</a>':'')
+    +'<button class="btn-dark" onclick="closePendingSms()">Zavřít</button>';
+}
+window.ensureSmsButton=ensureSmsButton;
+window.finishOrder=function(id){
+  if(window._finishBusy)return;window._finishBusy=true;
+  var c=(window.contractsCache||{})[id];
+  if(!c){window._finishBusy=false;return;}
+  var now=Date.now();var ll=freshLoc();
+  var patch={status:'done',doneAt:now,finishedAt:now,updatedAt:now,
+    dropoffAddress:c.dropoffAddress||c.to||'',
+    dropoffLat:ll?ll.lat:(c.dropoffLat!=null?c.dropoffLat:null),
+    dropoffLng:ll?ll.lng:(c.dropoffLng!=null?c.dropoffLng:null),
+    dropoffGps:ll?{lat:ll.lat,lng:ll.lng,at:now}:(c.dropoffGps||null)};
+  var tel=telOf(c);if(tel){patch.phone=tel;patch.customerPhone=tel;}
+  /* Okamžité ukončení v UI, ještě před GPS i před odpovědí databáze. */
+  window.__pendingSmsId=id;
+  try{Object.keys(patch).forEach(function(k){c[k]=patch[k];});contractsCache[id]=c;}catch(e){}
+  try{if(typeof backupContract==='function')backupContract(id,c);}catch(e){}
+  try{renderContracts();}catch(e){}
+  try{renderFlow();}catch(e){}
+  ensureSmsButton();
+  /* Uložení statusu done nečeká na GPS vykládky. */
+  try{
+    db.ref('contracts/'+id).update(patch).then(function(){
+      window._finishBusy=false;
+      try{renderContracts();renderFlow();}catch(e){}
+      ensureSmsButton();
+    }).catch(function(err){
+      window._finishBusy=false;
+      ensureSmsButton();
+      alert('Jízda je ukončená v aplikaci, ale uložení do databáze se nepodařilo: '+(err&&err.message?err.message:err));
+    });
+  }catch(e){window._finishBusy=false;ensureSmsButton();}
+  /* GPS vykládky až na pozadí, bez ručního zadávání adresy. */
+  setTimeout(function(){dropoffInBackground(id);},0);
+};
+window.sendSmsContract=function(id){
+  var c=(window.contractsCache||{})[id];if(!c)return;
+  var tel=telOf(c);
+  if(!tel){var v=prompt('Zadejte telefonní číslo zákazníka pro odeslání smlouvy SMS:','');if(v===null)return;tel=String(v).replace(/[^+0-9]/g,'').replace(/(?!^)\+/g,'');if(!tel){alert('Telefonní číslo není vyplněné.');return;}}
+  function openSms(){
+    var body='Smluvní přeprava – Partners Taxi. Smlouva '+(c.orderCode||'')+', řidič '+(c.driverName||'')+', vozidlo '+(c.car||'')+', SPZ '+(c.plate||'')+'. Trasa: '+(c.from||'')+' -> '+(destination(c)||'')+'. Cena: '+fmt(c.price)+' Kč. Právní základ: '+legalBasis(c)+'. Děkujeme za jízdu.';
+    location.href='sms:'+tel+'?&body='+encodeURIComponent(body);
+  }
+  c.phone=tel;c.customerPhone=tel;contractsCache[id]=c;
+  try{if(typeof backupContract==='function')backupContract(id,c);}catch(e){}
+  try{renderContracts();}catch(e){}
+  var opened=false;function go(){if(opened)return;opened=true;openSms();}
+  try{db.ref('contracts/'+id).update({phone:tel,customerPhone:tel,updatedAt:Date.now()}).then(go).catch(go);}catch(e){go();}
+  setTimeout(go,2000);
+};
+/* Archiv: telefon ze všech variant polí je vidět u smlouvy. */
+var origCard=window.contractCard;
+if(typeof origCard==='function'){
+  window.contractCard=function(id,c,opts){
+    var tel=telOf(c);
+    if(tel&&c){c.phone=tel;c.customerPhone=tel;}
+    var h=origCard(id,c,opts);
+    if(tel&&h.indexOf(tel)<0){
+      var line='<p>📞 Telefon zákazníka: <a href="tel:'+esc(tel)+'">'+esc(tel)+'</a></p>';
+      var i=h.lastIndexOf('</div>');
+      h=i>=0?h.slice(0,i)+line+h.slice(i):h+line;
+    }
+    return h;
+  };
+}
+/* Po každém vykreslení toku jízdy musí po ukončení zůstat tlačítko SMS. */
+var origFlow=window.renderFlow;
+if(typeof origFlow==='function'){
+  window.renderFlow=function(){var r=origFlow.apply(this,arguments);try{ensureSmsButton();}catch(e){}return r;};
+}
 })();
 </script>
