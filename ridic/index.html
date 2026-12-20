@@ -1144,3 +1144,99 @@ if(typeof origFlow==='function'){
 }
 })();
 </script>
+<script>
+/* Doplnění opravy 20.12.2026: zachování ceny, trasy, sledování objednávky
+   a původního textu SMS; telefon v archivu ze všech variant polí. */
+(function(){
+function telOf(c){if(!c)return '';var v=c.phone||c.customerPhone||c.customer_phone||c.telefon||c.Telefon||c.tel||'';return String(v).replace(/[^+0-9]/g,'').replace(/(?!^)\+/g,'');}
+function freshLoc(){try{var ll=window.lastLocation;if(ll&&typeof ll.lat==='number'&&typeof ll.lng==='number'&&Date.now()-((ll.ts||ll.updatedAt)||0)<90000)return {lat:ll.lat,lng:ll.lng};}catch(e){}return null;}
+function baseTo(s){return String(s||'').replace(/\s*[–-]\s*vyloženo:.*$/,'').trim();}
+function isLocalText(s){var x=String(s||'').toLowerCase();return x.indexOf('varnsdorf')>=0||x.indexOf('místní')>=0||x.indexOf('mistni')>=0||x.indexOf('po městě')>=0||x.indexOf('po meste')>=0;}
+function localPrice(c,toText){var p=parseFloat(String(c.price||'').replace(',','.'));if(isLocalText(toText)||isLocalText(c.route)||p===70||p===80)return (typeof isWeekendPrice==='function'&&isWeekendPrice())?70:80;return isFinite(p)?p:null;}
+function dropoffBg(id){
+  function save(lat,lng,addr){
+    var c=(window.contractsCache||{})[id];if(!c)return;
+    var text=addr||('GPS '+lat.toFixed(6)+', '+lng.toFixed(6));
+    var base=baseTo(c.to);var toText=base;
+    if(!base||isLocalText(c.to))toText=text;
+    if(!toText)toText=text;
+    var upd={to:toText,dropoffAddress:toText,dropoffGps:text,dropoffLat:lat,dropoffLng:lng,dropoffAt:Date.now(),updatedAt:Date.now()};
+    var pr=localPrice(c,toText);if(pr!=null)upd.price=pr;
+    if(isLocalText(toText)||isLocalText(c.route)||pr===70||pr===80)upd.route='Nakládka: '+(c.from||c.pickupGps||'')+' → Vykládka: '+toText;
+    Object.keys(upd).forEach(function(k){c[k]=upd[k];});contractsCache[id]=c;
+    try{db.ref('contracts/'+id).update(upd).then(function(){try{renderContracts();}catch(e){}}).catch(function(){});}catch(e){}
+  }
+  function withAddr(lat,lng){
+    if(typeof reverseGeocode==='function'){
+      var done=false;var t=setTimeout(function(){if(!done){done=true;save(lat,lng,'');}},1500);
+      try{reverseGeocode(lat,lng,function(a){if(done)return;done=true;clearTimeout(t);save(lat,lng,a||'');});return;}catch(e){clearTimeout(t);}
+    }
+    save(lat,lng,'');
+  }
+  var ll=freshLoc();
+  if(ll){withAddr(ll.lat,ll.lng);return;}
+  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(function(p){try{lastLocation={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy||null,updatedAt:Date.now(),ts:Date.now()};}catch(e){}withAddr(p.coords.latitude,p.coords.longitude);},function(){},{enableHighAccuracy:true,maximumAge:30000,timeout:10000});}
+}
+window.finishOrder=function(id){
+  if(window._finishBusy)return;
+  var c=(window.contractsCache||{})[id];
+  if(!c||c.status==='done')return;
+  window._finishBusy=true;
+  var now=Date.now();var ll=freshLoc();
+  var toText=baseTo(c.to)||c.to||'Varnsdorf';
+  var patch={status:'done',to:toText,finishedAt:now,doneAt:now,updatedAt:now,
+    dropoffAddress:c.dropoffAddress||toText,
+    dropoffLat:ll?ll.lat:(c.dropoffLat!=null?c.dropoffLat:null),
+    dropoffLng:ll?ll.lng:(c.dropoffLng!=null?c.dropoffLng:null),
+    dropoffGps:ll?('GPS '+ll.lat.toFixed(6)+', '+ll.lng.toFixed(6)):(c.dropoffGps||null)};
+  var tel=telOf(c);if(tel){patch.phone=tel;patch.customerPhone=tel;}
+  var pr=localPrice(c,toText);if(pr!=null)patch.price=pr;
+  if(isLocalText(toText)||isLocalText(c.route)||pr===70||pr===80)patch.route='Nakládka: '+(c.from||c.pickupGps||'')+' → Vykládka: '+toText;
+  window.__pendingSmsId=id;window.__lastFlowKey=null;
+  Object.keys(patch).forEach(function(k){c[k]=patch[k];});contractsCache[id]=c;
+  try{renderContracts();}catch(e){}
+  try{renderFlow();}catch(e){}
+  if(typeof ensureSmsButton==='function')ensureSmsButton();
+  try{
+    db.ref('contracts/'+id).update(patch).then(function(){
+      window._finishBusy=false;
+      try{renderContracts();renderFlow();}catch(e){}
+      if(typeof ensureSmsButton==='function')ensureSmsButton();
+    }).catch(function(err){
+      window._finishBusy=false;
+      if(typeof ensureSmsButton==='function')ensureSmsButton();
+      alert('Jízda je ukončená v aplikaci, ale uložení do databáze se nepodařilo: '+(err&&err.message?err.message:err));
+    });
+  }catch(e){window._finishBusy=false;}
+  if(c.trackingToken){try{db.ref('order_tracking/'+c.trackingToken).update({status:'done',updatedAt:now}).catch(function(){});}catch(e){}}
+  setTimeout(function(){dropoffBg(id);},0);
+};
+window.sendSmsContract=function(id){
+  var c=(window.contractsCache||{})[id];if(!c)return;
+  var tel=telOf(c);
+  if(!tel){var v=prompt('Zadejte telefonní číslo zákazníka pro odeslání smlouvy SMS:','');if(v===null)return;tel=String(v).replace(/[^+0-9]/g,'').replace(/(?!^)\+/g,'');if(!tel){alert('Telefonní číslo není vyplněné.');return;}}
+  function openSms(){
+    var body='Smlouva o přepravě – Partners Taxi\nČíslo smlouvy: '+(c.orderCode||'')+'\nDatum: '+fmt(c.createdAt||c.finishedAt||Date.now())+'\nŘidič: '+(c.driver||c.driverName||'')+'\nVozidlo: '+((c.vehicle||c.car||'')+' '+(c.plate||c.spz||'')).trim()+'\nZákazník: '+(c.name||'')+'\nTrasa: '+(c.from||c.pickupGps||'')+' -> '+(destination(c)||c.to||'')+'\nCena: '+c.price+' Kč\nPrávní základ: '+legalBasis(c.source)+'\nDěkujeme za jízdu.';
+    location.href='sms:'+tel+'?&body='+encodeURIComponent(body);
+  }
+  c.phone=tel;c.customerPhone=tel;contractsCache[id]=c;
+  try{renderContracts();}catch(e){}
+  var opened=false;function go(){if(opened)return;opened=true;openSms();}
+  try{db.ref('contracts/'+id).update({phone:tel,customerPhone:tel,updatedAt:Date.now()}).then(go).catch(go);}catch(e){go();}
+  setTimeout(go,2000);
+};
+/* Archiv ukončených jízd: telefon ze všech variant se před vykreslením
+   sjednotí do phone, takže je u smlouvy vidět a SMS ho použije rovnou. */
+var origRender=window.renderContracts;
+if(typeof origRender==='function'&&!window.__ptPhoneNorm){
+  window.__ptPhoneNorm=true;
+  window.renderContracts=function(){
+    try{Object.keys(window.contractsCache||{}).forEach(function(k){var c=contractsCache[k];var t=telOf(c);if(t&&c){c.phone=t;c.customerPhone=t;}});}catch(e){}
+    var r=origRender.apply(this,arguments);
+    try{if(typeof ensureSmsButton==='function')ensureSmsButton();}catch(e){}
+    return r;
+  };
+}
+try{renderContracts();}catch(e){}
+})();
+</script>
