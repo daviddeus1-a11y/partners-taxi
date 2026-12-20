@@ -927,6 +927,29 @@ var promoEnd={
 'PT-HNQ2-QDZV-70':1798325999000
 };
 function promoExpired(code){return !!(promoEnd[code]&&Date.now()>promoEnd[code]);}
+var promoDeleting={},promoDeleteRetryAt={};
+function deleteExpiredPromoCoupon(code){
+/* Martinuv kupon PT-VJV5-R8QU-70 ma neomezenou platnost a nikdy se nemaze. */
+if(code==='PT-VJV5-R8QU-70'||!promoEnd[code]||promoDeleting[code])return;
+/* promoEnd je 23:59:59 dne platnosti, maze se az od pulnoci. Kdyz aplikace
+   v tu chvili nebezi, smazani probehne pri pristim otevreni po nacteni dat,
+   protoze applyPromoExpiry bezi kazdou sekundu. */
+if(Date.now()<promoEnd[code]+1000||Date.now()<(promoDeleteRetryAt[code]||0))return;
+if(!window.currentUser||!window.db||typeof couponKey!=='function')return;
+var key=couponKey(code);
+if(!key)return;
+promoDeleting[code]=true;
+try{
+db.ref('contracts/'+key).remove().then(function(){
+delete promoDeleting[code];delete promoDeleteRetryAt[code];
+if(window.couponsCache)delete couponsCache[code];
+if(window.contractsCache)delete contractsCache[key];
+if(typeof renderCoupons==='function')renderCoupons();
+},function(){
+delete promoDeleting[code];promoDeleteRetryAt[code]=Date.now()+60000;
+});
+}catch(e){delete promoDeleting[code];promoDeleteRetryAt[code]=Date.now()+60000;}
+}
 function applyPromoExpiry(){
   if(!window.couponsCache)return;
  var unlimited=couponsCache['PT-VJV5-R8QU-70'];
@@ -934,6 +957,7 @@ function applyPromoExpiry(){
   Object.keys(promoEnd).forEach(function(code){
     var c=couponsCache[code];
     if(c){c.expiresAt=promoEnd[code];if(promoExpired(code))c.active=false;}
+  deleteExpiredPromoCoupon(code);
   });
 }
 var origFind=window.findCoupon;
