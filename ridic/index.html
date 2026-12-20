@@ -129,7 +129,7 @@ function priceText(c){return c.price?esc(c.price)+' Kč':'cena neuvedena';}
 function whoText(c){return esc(c.name||c.phone||'zákazník')+(c.name&&c.phone?' · '+esc(c.phone):'');}
 function setMap(query){if(!query||query===currentMapKey)return;currentMapKey=query;$('flowMap').src='https://www.google.com/maps?q='+encodeURIComponent(query)+'&output=embed';}
 function isCouponContract(c){if(!c)return false;if(c.from==='Kupón')return true;try{var n=JSON.parse(c.note||'{}');return !!(n.coupon||n.type==='coupon'||n.couponCode);}catch(e){return /^Kupón PT-/.test(c.text||'');}}function activeOrder(){
- var ids=Object.keys(contractsCache).filter(function(id){return id!=='__contract_counter__'&&!isCouponContract(contractsCache[id]);}).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
+ var ids=Object.keys(contractsCache).filter(function(id){return id!=='__contract_counter__'&&id!=='__backup_sent__'&&!isCouponContract(contractsCache[id]);}).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
  var ride=ids.filter(function(id){return ['confirmed','at_pickup','onboard','arrived'].indexOf(contractsCache[id].status)>=0;})[0];
  if(ride)return{id:ride,c:contractsCache[ride]};
  var incoming=ids.filter(function(id){return contractsCache[id].status==='new'||contractsCache[id].status==='nova';})[0];
@@ -191,7 +191,7 @@ function actionButtons(c,id){
  var activeRide=['confirmed','at_pickup','onboard','arrived'].indexOf(c.status)>-1||((c.status==='new'||c.status==='nova')&&c.source==='ridic');if(activeRide)return main+call;return main+'<div class="row">'+small+call+'</div><button class="btn-green" type="button" data-action="sms" data-id="'+esc(id)+'">📱 Odeslat SMS se smlouvou</button><button class="btn-dark" type="button" data-action="edit-addresses" data-id="'+esc(id)+'">✏️ Upravit adresy nakládky / vykládky</button><button class="btn-dark" type="button" data-action="print" data-id="'+esc(id)+'">🖨️ Tisk / PDF smlouvy</button>';
 }
 function renderContracts(){var hasNew=Object.keys(contractsCache||{}).some(function(id){var c=contractsCache[id]||{};return (c.status==='new'||c.status==='nova')&&c.source!=='ridic';});if(!hasNew){stopSiren();var b=$('orderBanner');if(b)b.classList.add('hidden');}
- var ids=Object.keys(contractsCache).filter(function(id){return id!=='__contract_counter__'&&!isCouponContract(contractsCache[id]);}).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
+ var ids=Object.keys(contractsCache).filter(function(id){return id!=='__contract_counter__'&&id!=='__backup_sent__'&&!isCouponContract(contractsCache[id]);}).sort(function(a,b){return (contractsCache[b].createdAt||0)-(contractsCache[a].createdAt||0);});
  if(!ids.length){$('contracts').innerHTML='<p class="muted">Zatím žádné smlouvy ani objednávky.</p>';var doneBtn0=$('doneBtn');if(doneBtn0)doneBtn0.textContent='🏁 Ukončené jízdy (0)';var doneBox0=$('doneContracts');if(doneBox0)doneBox0.innerHTML='<p class="muted">Zatím žádné ukončené jízdy.</p>';renderFlow();return;}
  var contractCard=function(id){
   var c=contractsCache[id]||{};var route=c.route||c.text||c.message||((c.from||'')+(c.to?' → '+c.to:''));var isNew=c.status==='new'||c.status==='nova';
@@ -364,7 +364,9 @@ function renderCoupons(){var ids=Object.keys(couponsCache).filter(function(code)
      při prvním otevření aplikace (kontrola při startu, po přihlášení,
      při návratu online i každou půlminutu)
    - den bez smluv se neposílá (prázdný e-mail nechodí)
-   - odeslané dny si telefon pamatuje v localStorage, aby se nic neposlalo dvakrát
+   - odeslané dny drží společná pojistka ve Firebase (contracts/__backup_sent__),
+  kterou si zařízení před odesláním atomicky zabere transakcí; stejný den
+  se proto nepošle opakovaně z více zařízení ani při nejasné odpovědi FormSubmitu
    - zkušební záloha je zakázaná: žádný testovací e-mail se neposílá.
      (parametr už nic nespouští),
      řádná noční záloha běží dál podle pravidel výše. */
@@ -388,15 +390,16 @@ function contractDay(c){
 }
 function isCoupon(c){
   if(!c)return true;
-  if(c.coupon||c.from==='Kupón')return true;
-  try{var n=JSON.parse(c.note||'');return !!(n&&n.coupon);}catch(e){return false;}
+  if(c.coupon||c.from==='Kupón'||c.status==='coupon'||c.status==='backup-sent')return true;
+  if(/PT-[A-Z0-9]/i.test(String(c.orderCode||''))||/PT-[A-Z0-9]/i.test(String(c.name||'')))return true;
+  try{var n=typeof c.note==='string'?JSON.parse(c.note||''):c.note;return !!(n&&(n.coupon||n.type==='coupon'||n.couponCode||/PT-[A-Z0-9]/i.test(String(n.code||''))));}catch(e){return false;}
 }
 function timeMin(t){var m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):9999;}
 function rowsFor(key){
   var rows=[],cache=(typeof contractsCache==='object'&&contractsCache)?contractsCache:{};
   Object.keys(cache).forEach(function(id){
     var c=cache[id];
-    if(!c||id==='__contract_counter__'||c.status==='counter'||contractDay(c)!==key||isCoupon(c))return;
+    if(!c||id==='__contract_counter__'||id==='__backup_sent__'||c.status==='counter'||contractDay(c)!==key||isCoupon(c))return;
     var st=String(c.status||'').toLowerCase();
     if(st.indexOf('zrus')>-1||st.indexOf('cancel')>-1)return;
     var price=parseFloat(String(c.price==null?'':c.price).replace(/\s/g,'').replace(',','.'))||0;
@@ -408,9 +411,52 @@ function rowsFor(key){
 }
 function sentMap(){try{return JSON.parse(localStorage.getItem(LS_SENT)||'{}')||{};}catch(e){return {};}}
 function markSent(key){var m=sentMap();m[key]=Date.now();try{localStorage.setItem(LS_SENT,JSON.stringify(m));}catch(e){}}
+function claimBackupDay(key){
+  /* Spolecna pojistka ve Firebase: den si pred odeslanim atomicky zabere
+     jen jedno zarizeni. Zaznam contracts/__backup_sent__ drzi v note JSON
+     s daty zabranych/odeslanych zaloh (jen povolena pole smlouvy). */
+  if(typeof db==='undefined'||!db||typeof db.ref!=='function')return Promise.resolve('error');
+  if(typeof currentUser==='undefined'||!currentUser)return Promise.resolve('error');
+  var claimedAt=Date.now();
+  var ref;
+  try{ref=db.ref('contracts/__backup_sent__');}catch(e){return Promise.resolve('error');}
+  if(!ref||typeof ref.transaction!=='function')return Promise.resolve('error');
+  return ref.transaction(function(cur){
+    var days={};
+    try{
+      var n=cur&&typeof cur.note==='string'?JSON.parse(cur.note||''):cur&&cur.note;
+      if(n&&n.backupSent&&typeof n.backupSent==='object')days=n.backupSent;
+    }catch(e){days={};}
+    if(days[key])return; /* uz zabrano/odeslano jinym zarizenim: transakce se zrusi */
+    var cutoff=addDays(key,-30),next={};
+    Object.keys(days).forEach(function(d){if(d>=cutoff&&d!==key)next[d]=days[d];});
+    next[key]=claimedAt;
+    var note=JSON.stringify({backupSent:next});
+    while(note.length>900){
+      var old=Object.keys(next).filter(function(d){return d!==key;}).sort();
+      if(!old.length)break;
+      delete next[old[0]];
+      note=JSON.stringify({backupSent:next});
+    }
+    return{
+      from:'Záloha smluv',
+      route:'Pojistka proti opakované záloze',
+      status:'backup-sent',
+      source:'night-backup',
+      date:key,
+      createdAt:(cur&&typeof cur.createdAt==='number'?cur.createdAt:claimedAt),
+      confirmedAt:claimedAt,
+      note:note
+    };
+  }).then(function(res){
+    return res&&res.committed?'claimed':'already';
+  },function(){return 'error';});
+}
 function sendDay(key,isTest){
+  if(isTest)return Promise.resolve(false); /* zakaz testovacich e-mailu */
   var rows=rowsFor(key);
-  if(!rows.length||sending)return Promise.resolve(false);
+  if(!rows.length)return Promise.resolve(true); /* den bez skutecnych smluv se neposila ani nezabira */
+  if(sending)return Promise.resolve(false);
   sending=true;lastTry=Date.now();
   var total=0;
   var payload={_subject:(isTest?'ZKUŠEBNÍ záloha smluv ':'Záloha smluv ')+czDay(key)+' – Partners Taxi',_template:'table',_captcha:'false','Datum':czDay(key)};
@@ -418,15 +464,20 @@ function sendDay(key,isTest){
   rows.forEach(function(r,i){total+=r.price;payload[(i+1)+'. '+r.num]=(r.time||'—')+' | '+r.route+' | '+kc(r.price);});
   payload['Počet smluv']=rows.length;
   payload['Celkem']=kc(total);
-  return fetch('https://formsubmit.co/ajax/'+BACKUP_TO,{
+  return claimBackupDay(key).then(function(claim){
+    if(claim==='already'){markSent(key);return true;}
+    if(claim!=='claimed')return false; /* pojistku se nepodarilo ziskat: nic neposilat, zkusi se pozdeji */
+    markSent(key); /* zabrano: ani nejasna odpoved FormSubmitu nesmi vyvolat opakovane odeslani */
+    return fetch('https://formsubmit.co/ajax/'+BACKUP_TO,{
     method:'POST',
     headers:{'Content-Type':'application/json','Accept':'application/json'},
     body:JSON.stringify(payload)
   }).then(function(r){return r.json().catch(function(){return {};}).then(function(j){
     var ok=r.ok&&(j.success===true||j.success==='true');
-    if(ok&&!isTest)markSent(key);
-    return ok;
-  });}).catch(function(){return false;}).then(function(ok){sending=false;return ok;});
+    /* den je zabrany v pojistce; odpoved FormSubmitu uz nesmi vyvolat opakovani */
+    void ok;return true; /* zabrany den se uz nikdy neposila znovu, ani pri nejasne odpovedi */
+  });}).catch(function(){return true;});
+  }).then(function(ok){sending=false;return ok;},function(){sending=false;return false;});
 }
 function ready(){
   return typeof currentUser!=='undefined'&&!!currentUser
