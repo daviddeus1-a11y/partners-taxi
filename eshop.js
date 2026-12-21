@@ -20,8 +20,8 @@
   };
   function cena(id, velikost) {
     var p = PRODUKTY[id];
-    if (p.cenaVelka && ['3XL', '4XL', '5XL'].indexOf(velikost) >= 0) return p.cenaVelka;
-    return p.cena;
+    var zaklad = (p.cenaVelka && ['3XL', '4XL', '5XL'].indexOf(velikost) >= 0) ? p.cenaVelka : p.cena;
+    var kodElCena = document.getElementById('eshopSlevovyKod'); return Math.max(0, zaklad - ((window.__eshopOverenyKod && kodElCena && kodElCena.value.trim().toUpperCase() === window.__eshopOverenyKod) ? 50 : 0));
   }
   function kc(n) { return n.toLocaleString('cs-CZ') + ' Kč'; }
   var css = [
@@ -34,7 +34,7 @@
     '.eshopSleva{background:#14532d;border:1px solid #22c55e;border-radius:14px;padding:14px 18px;font-weight:700;font-size:18px;margin:16px 0 22px;color:#dcfce7}',
     '.eshopMrizka{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}',
     '.eshopKarta{background:rgba(255,255,255,.05);border:1px solid rgba(34,197,94,.45);border-radius:16px;padding:18px;display:flex;flex-direction:column}',
-    '.eshopGalerie{margin:0 0 14px}',
+    '.eshopGalerie{margin:0 0 14px}', '.eshopFoto{cursor:zoom-in}', '#eshopLightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:100000;display:none;align-items:center;justify-content:center}', '#eshopLightbox.otevreno{display:flex}', '#eshopLightbox img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:10px}', '.eshopLightboxBtn{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1px solid #22c55e;background:rgba(0,0,0,.6);color:#fff;font-size:30px;cursor:pointer}', '#eshopLightboxPredchozi{left:14px}', '#eshopLightboxDalsi{right:14px}', '#eshopLightboxZavrit{position:absolute;top:14px;right:14px;width:46px;height:46px;border-radius:50%;border:1px solid #22c55e;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer}', '#eshopLightboxPopis{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#dcfce7;font-size:15px}',
     '.eshopFotoObal{overflow:hidden;border-radius:12px;background:#f2f2f2;aspect-ratio:1}',
     '.eshopFoto{width:100%;height:100%;object-fit:contain;display:block;transition:transform .25s}',
     '.eshopFoto.detail{transform:scale(1.9)}',
@@ -77,7 +77,7 @@
     var nahledy = snimky.map(function (s, i) {
       return '<button type="button" class="eshopNahled' + (i === 0 ? ' aktivni' : '') + '" data-galerie-nahled data-src="' + s.src + '" data-popis="' + s.popis + '" data-detail="' + (s.detail ? '1' : '') + '" aria-label="' + s.popis + '"><img class="' + (s.detail ? 'detail' : '') + '" src="' + s.src + '" alt="' + p.nazev + ' – ' + s.popis + '" loading="lazy"></button>';
     }).join('');
-    return '<div class="eshopGalerie"><div class="eshopFotoObal"><img class="eshopFoto" data-galerie-foto src="' + snimky[0].src + '" alt="' + p.nazev + '" loading="lazy"></div>' +
+    return '<div class="eshopGalerie"><div class="eshopFotoObal"><img class="eshopFoto" data-galerie-foto title="Klikněte pro zvětšení obrázku" src="' + snimky[0].src + '" alt="' + p.nazev + '" loading="lazy"></div>' +
       '<div class="eshopGalerieOvladani"><button type="button" data-galerie-predchozi aria-label="Předchozí obrázek">‹</button>' +
       '<span class="eshopGaleriePopis" data-galerie-popis>' + snimky[0].popis + '</span>' +
       '<button type="button" data-galerie-dalsi aria-label="Další obrázek">›</button></div>' +
@@ -113,7 +113,7 @@
     '<label for="eshopVelikost">Velikost (u mikiny)</label><select id="eshopVelikost" name="velikost"><option value="">–</option>' + moznosti(VELIKOSTI, '') + '</select>' +
     '<label for="eshopBarva">Barva</label><select id="eshopBarva" name="barva">' + moznosti(BARVY, 'Černá') + '</select>' +
     '<label for="eshopTelefon">Telefon</label><input id="eshopTelefon" name="telefon" type="tel" required autocomplete="tel">' +
-    '<label for="eshopEmail">E-mail</label><input id="eshopEmail" name="email" type="email" required autocomplete="email">' +
+    '<label for="eshopEmail">E-mail</label><input id="eshopEmail" name="email" type="email" required autocomplete="email"><label for="eshopSlevovyKod">Slevový kód (nepovinné)</label><input id="eshopSlevovyKod" name="slevovyKod" type="text" placeholder="PT50-XXXXXXXX" autocomplete="off" style="text-transform:uppercase"><button type="button" id="eshopOveritKod" class="eshopBtn" style="margin-top:8px">Ověřit slevový kód</button><p id="eshopKodStav" class="eshopPozn"></p><p class="eshopPozn">🎁 Ke každé zaplacené objednávce dostanete e-mailem jednorázový kupón na 50 Kč na další nákup (platnost 3 měsíce).</p>' +
     '<div class="eshopQr"><div id="eshopQrKod" aria-label="QR kód pro platbu"></div>' +
     '<div><strong>Platba předem QR kódem</strong><br>Částka: <strong id="eshopCastka"></strong><br>' +
     'Účet České spořitelny: ' + UCET + '<br>Zpráva pro příjemce: <span id="eshopZprava"></span><br>' +
@@ -155,16 +155,16 @@
   var produktEl = document.getElementById('eshopProdukt');
   var velikostEl = document.getElementById('eshopVelikost');
   var barvaEl = document.getElementById('eshopBarva');
-  function spd() {
+  function spd(cislo, vs) {
     var p = PRODUKTY[produktEl.value];
     var castka = cena(produktEl.value, velikostEl.value).toFixed(2);
-    var zprava = 'E-shop Zivot sanitaka ' + p.nazev.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return { text: 'SPD*1.0*ACC:' + IBAN + '*AM:' + castka + '*CC:CZK*MSG:' + zprava, zprava: zprava };
+    var zprava = cislo || ('E-shop Zivot sanitaka ' + p.nazev.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+    return { text: 'SPD*1.0*ACC:' + IBAN + '*AM:' + castka + '*CC:CZK*MSG:' + zprava + (vs ? '*X-VS:' + vs : ''), zprava: zprava };
   }
-  function vykresliQr() {
-    var q = spd();
+  function vykresliQr(cislo, vs) {
+    var q = spd(cislo, vs);
     document.getElementById('eshopCastka').textContent = kc(cena(produktEl.value, velikostEl.value));
-    document.getElementById('eshopZprava').textContent = q.zprava;
+    document.getElementById('eshopZprava').textContent = cislo ? ('Číslo objednávky / zpráva pro příjemce: ' + cislo + ' · Variabilní symbol: ' + vs) : (q.zprava + ' (po odeslání objednávky QR kód doplníme o unikátní číslo objednávky)');
     var box = document.getElementById('eshopQrKod');
     box.innerHTML = '';
     if (window.QRCode) {
@@ -172,7 +172,7 @@
     } else {
       var s = document.createElement('script');
       s.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
-      s.onload = vykresliQr;
+      s.onload = function () { vykresliQr(cislo, vs); };
       document.head.appendChild(s);
     }
   }
@@ -181,7 +181,7 @@
     if (!PRODUKTY[produktEl.value].cenaVelka) velikostEl.value = '';
     vykresliQr();
   });
-  velikostEl.addEventListener('change', vykresliQr);
+  velikostEl.addEventListener('change', function () { vykresliQr(); });
   function otevri(produkt) {
     overlay.classList.add('otevreno');
     document.body.style.overflow = 'hidden';
@@ -210,12 +210,12 @@
       document.getElementById('eshopForm').scrollIntoView({ behavior: 'smooth' });
     });
   });
-  document.getElementById('eshopForm').addEventListener('submit', function (e) {
+  var kodEl = document.getElementById('eshopSlevovyKod'); var kodStavEl = document.getElementById('eshopKodStav'); document.getElementById('eshopOveritKod').addEventListener('click', function () { var kod = kodEl.value.trim().toUpperCase(); kodEl.value = kod; if (!kod) { kodStavEl.textContent = 'Zadejte prosím slevový kód.'; return; } kodStavEl.textContent = 'Ověřuji kód…'; fetch('/api/eshop-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ akce: 'overit-kupon', kod: kod }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (odpoved) { if (!r.ok || !odpoved.ok) throw new Error(odpoved.error || 'odeslání selhalo'); return odpoved; }); }).then(function (odpoved) { return r.json(); }).then(function (odpoved) { if (odpoved.ok) { window.__eshopOverenyKod = kod; kodStavEl.textContent = '✅ Kód je platný: sleva 50 Kč byla odečtena z ceny i QR platby. Kód se uplatní při odeslání objednávky a lze ho použít jen jednou.'; } else { window.__eshopOverenyKod = ''; kodStavEl.textContent = '❌ ' + (odpoved.error || 'Slevový kód není platný.'); } vykresliQr(); }).catch(function (chyba) { window.__eshopOverenyKod = ''; kodStavEl.textContent = '❌ Kód se nepodařilo ověřit, zkuste to prosím znovu.'; vykresliQr(); }); }); kodEl.addEventListener('input', function () { if (kodEl.value.trim().toUpperCase() !== window.__eshopOverenyKod) { window.__eshopOverenyKod = ''; kodStavEl.textContent = ''; vykresliQr(); } }); document.getElementById('eshopForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var stav = document.getElementById('eshopStav');
     var p = PRODUKTY[produktEl.value];
     var castka = cena(produktEl.value, velikostEl.value);
-    var data = {
+    var data = { produktId: produktEl.value, jmeno: document.getElementById('eshopJmeno').value, adresa: document.getElementById('eshopAdresa').value, velikost: velikostEl.value || '-', barva: barvaEl.value, telefon: document.getElementById('eshopTelefon').value, email: document.getElementById('eshopEmail').value, slevovyKod: document.getElementById('eshopSlevovyKod').value.trim().toUpperCase() }; var puvodniData = {
       _subject: 'Objednávka E-shop Život saniťáka – ' + p.nazev,
       _template: 'table',
       Jméno: document.getElementById('eshopJmeno').value,
@@ -229,18 +229,18 @@
       Platba: 'QR platba na účet ' + UCET + ', zpráva: ' + spd().zprava
     };
     stav.textContent = 'Odesílám objednávku…';
-    fetch('https://formsubmit.co/ajax/doprava@partners-taxi.cz', {
+    fetch('/api/eshop-order', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify(data)
-    }).then(function (r) {
-      if (!r.ok) throw new Error('odeslání selhalo');
-      stav.textContent = 'Objednávka byla odeslána na doprava@partners-taxi.cz. Zaplaťte prosím ' + kc(castka) + ' QR kódem výše; výroba začne po přijetí platby.';
-    }).catch(function () {
-      stav.textContent = 'Objednávku se nepodařilo odeslat. Napište nám prosím na doprava@partners-taxi.cz nebo zavolejte na 774 419 608.';
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (odpoved) { if (!r.ok || !odpoved.ok) throw new Error(odpoved.error || 'odeslání selhalo'); return odpoved; }); }).then(function (odpoved) {
+      window.__eshopOverenyKod = odpoved.slevovyKod || ''; vykresliQr(odpoved.cisloObjednavky, odpoved.variabilniSymbol); var odeslatBtn = document.querySelector('#eshopForm button[type="submit"]'); if (odeslatBtn) { odeslatBtn.disabled = true; odeslatBtn.textContent = 'Objednávka odeslána ✓'; }
+      stav.innerHTML = '✅ Objednávka č. <b>' + odpoved.cisloObjednavky + '</b> byla přijata. Potvrzení s číslem objednávky, produktem, cenou a pokyny k platbě jsme poslali na váš e-mail. Zaplaťte prosím <b>' + kc(odpoved.cena) + '</b> QR kódem výše – zpráva pro příjemce i variabilní symbol obsahují číslo objednávky. Po potvrzení platby vám e-mailem pošleme doklad/potvrzení a jednorázový kupón na 50 Kč na další nákup (platnost 3 měsíce).';
+    }).catch(function (chyba) {
+      stav.textContent = (chyba && chyba.message && chyba.message !== 'odeslání selhalo') ? chyba.message : 'Objednávku se nepodařilo odeslat. Napište nám prosím na doprava@partners-taxi.cz nebo zavolejte na 774 419 608.';
     });
   });
-  function pridejZalozku() {
+  function otevriLightbox(galerie) { if (!galerie) return; var nahledy = galerie.querySelectorAll('[data-galerie-nahled]'); var snimky = Array.prototype.slice.call(nahledy).map(function (b) { return { src: b.getAttribute('data-src'), popis: b.getAttribute('data-popis') || '' }; }); if (!snimky.length) { var f = galerie.querySelector('[data-galerie-foto]'); snimky = [{ src: f.src, popis: f.alt || '' }]; } var aktivni = galerie.querySelector('[data-galerie-nahled].aktivni'); var index = aktivni ? Array.prototype.indexOf.call(nahledy, aktivni) : 0; if (index < 0) index = 0; var box = document.getElementById('eshopLightbox'); if (!box) { box = document.createElement('div'); box.id = 'eshopLightbox'; box.innerHTML = '<button type="button" id="eshopLightboxZavrit" aria-label="Zavřít">×</button><button type="button" id="eshopLightboxPredchozi" class="eshopLightboxBtn" aria-label="Předchozí obrázek">‹</button><img id="eshopLightboxFoto" alt=""><button type="button" id="eshopLightboxDalsi" class="eshopLightboxBtn" aria-label="Další obrázek">›</button><div id="eshopLightboxPopis"></div>'; document.body.appendChild(box); } function zobraz() { var foto = document.getElementById('eshopLightboxFoto'); foto.src = snimky[index].src; foto.alt = snimky[index].popis; document.getElementById('eshopLightboxPopis').textContent = snimky[index].popis + ' (' + (index + 1) + ' / ' + snimky.length + ')'; } function zavri() { box.classList.remove('otevreno'); document.removeEventListener('keydown', klavesy); } function klavesy(e) { if (e.key === 'Escape') zavri(); if (e.key === 'ArrowRight') { index = (index + 1) % snimky.length; zobraz(); } if (e.key === 'ArrowLeft') { index = (index - 1 + snimky.length) % snimky.length; zobraz(); } } document.getElementById('eshopLightboxZavrit').onclick = zavri; document.getElementById('eshopLightboxDalsi').onclick = function () { index = (index + 1) % snimky.length; zobraz(); }; document.getElementById('eshopLightboxPredchozi').onclick = function () { index = (index - 1 + snimky.length) % snimky.length; zobraz(); }; box.onclick = function (e) { if (e.target === box) zavri(); }; document.addEventListener('keydown', klavesy); box.classList.add('otevreno'); zobraz(); } function pridejZalozku() {
     var tlacitka = Array.prototype.slice.call(document.querySelectorAll('button, a'));
     var kontakt = tlacitka.filter(function (el) { return el.textContent.trim() === 'Kontakt'; });
     var vlozeno = false;
