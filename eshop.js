@@ -1,8 +1,8 @@
 /* E-shop Život saniťáka – partners-taxi.cz */
 (function () {
   'use strict';
-  var IBAN = 'CZ1562106701002221351359';
-  var UCET = '670100-2221351359/6210';
+  var IBAN = 'CZ8708000000008216781359';
+  var UCET = '8216781359/0800';
   var LOOSTRA = 'https://zivot-sanitaka.merchsite.shop/en/catalog';
   var SPREADSHOP = 'https://zivot-sanitaka0.myspreadshop.de/';
   var PRODUKTY = {
