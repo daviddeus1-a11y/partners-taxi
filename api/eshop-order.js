@@ -3,13 +3,13 @@ const crypto = require('crypto');
 const PRODUKTY = {
   'mikina-srdce-na-ceste-velky-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (velký motiv)', cena: 999, cenaVelka: 1149 },
   'mikina-srdce-na-ceste-maly-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (malý motiv)', cena: 999, cenaVelka: 1149 },
-  'mikina-logo-loostra': { nazev: 'Mikina Logo Život saniťáka', cena: 999, cenaVelka: 1149 },
+  'mikina-logo-loostra': { nazev: 'Mikina Život saniťáka – Logo Život saniťáka', cena: 999, cenaVelka: 1149 },
   'mikina-hvezda-zivota-loostra': { nazev: 'Mikina Život saniťáka – Hvězda života', cena: 999, cenaVelka: 1149 },
-  'mikina-srdce-na-ceste-spreadshop': { nazev: 'Mikina Život saniťáka – Srdce na cestě', cena: 999, cenaVelka: 1149 },
-  'mikina-neuhybam-pomaham-spreadshop': { nazev: 'Mikina Život saniťáka – Neuhýbám, pomáhám', cena: 999, cenaVelka: 1149 },
-  'mikina-hvezda-ambulance-spreadshop': { nazev: 'Mikina Hvězda Ambulance', cena: 999, cenaVelka: 1149 },
-  'termohnek': { nazev: 'Termohrnek Život saniťáka', cena: 619 },
-  'ksiltovka': { nazev: 'Kšiltovka Život saniťáka', cena: 529 }
+  'mikina-srdce-na-ceste-spreadshop': { nazev: 'Mikina Život saniťáka – Srdce na cestě (Spreadshop)', cena: 999, cenaVelka: 1149 },
+  'mikina-neuhybam-pomaham-spreadshop': { nazev: 'Mikina Život saniťáka – Neuhýbám Pomáhám', cena: 999, cenaVelka: 1149 },
+  'mikina-hvezda-ambulance-spreadshop': { nazev: 'Mikina Život saniťáka – Hvězda Ambulance', cena: 999, cenaVelka: 1149 },
+  'termohrnek': { nazev: 'Termohrnek 550 ml', cena: 619 },
+  'ksiltovka': { nazev: 'Kšiltovka', cena: 529 }
 };
 const VELIKOSTI = ['XS','S','M','L','XL','2XL','3XL','4XL','5XL','-'];
 const IBAN = 'CZ8708000000008216781359'; const UCET = '8216781359/0800'; const MAJITEL = 'doprava@partners-taxi.cz';
