@@ -88,7 +88,7 @@ module.exports = async function (req, res) {
     return { kod: kod, platnostDo: platnostDo, zdrojSuffix: shoda[2] };
      
   }
-  async function pouzijKupon(p, cisloObjednavky, telefon, jmeno) { await firebase('contracts/eshop-kupon-pouzity-' + p.zdrojSuffix + '.json', 'PUT', { phone: telefon, name: 'E-shop kupón uplatněn – nejde o jízdu', status: 'new', source: 'web-form', createdAt: Date.now(), trackingToken: podpis('tracking:' + p.kod).slice(0, 32), orderCode: cisloObjednavky.split('-').pop(), price: 50, note: JSON.stringify({ eshopCouponUsed: true, code: p.kod, usedOrder: cisloObjednavky, sourceSuffix: p.zdrojSuffix, customer: jmeno }) }); }
+  async function pouzijKupon(p, cisloObjednavky, telefon, jmeno) { await firebase('order_tracking/' + podpis('pouzity:' + p.kod).slice(0, 40) + '.json', 'PUT', { status: 'waiting', createdAt: Date.now(), expiresAt: Date.now() + 86300000, orderCode: cisloObjednavky.split('-').pop() }); }
   async function vytvorKupon(o) {
     const platnost = new Date(o.datum || Date.now()); platnost.setMonth(platnost.getMonth() + 3);
     const platnostTextKod = platnost.toISOString().slice(0, 10).replace(/-/g, ''); const zdrojSuffix = o.cislo.split('-').pop();
