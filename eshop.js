@@ -8,15 +8,15 @@
   var VELIKOSTI = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
   var BARVY = ['Černá', 'Bílá', 'Námořnická modrá', 'Šedá', 'Červená'];
   var PRODUKTY = {
-    'mikina-srdce-na-ceste-velky-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (velký motiv)', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16355', obrazek: 'https://images.loostra.cz/images/rendering/ZS00013/zs00013-2-0001.1.png?version=1&width=500&height=500&objectFit=contain', popis: 'Mikina Gildan 18500 z Loostry s velkým motivem Srdce na cestě.' },
-    'mikina-srdce-na-ceste-maly-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (malý motiv)', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16360', obrazek: 'https://images.loostra.cz/images/rendering/ZS00018/zs00018-2-0001.1.png?version=1&width=500&height=500&objectFit=contain', popis: 'Mikina Gildan 18500 z Loostry s malým motivem Srdce na cestě.' },
-    'mikina-logo-loostra': { nazev: 'Mikina Život saniťáka – Logo Život saniťáka', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16359', obrazek: 'https://images.loostra.cz/images/rendering/ZS00017/zs00017-2-0001.1.png?version=1&width=500&height=500&objectFit=contain', popis: 'Mikina Gildan 18500 z Loostry s logem Život saniťáka.' },
-    'mikina-hvezda-zivota-loostra': { nazev: 'Mikina Život saniťáka – Hvězda života', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16358', obrazek: 'https://images.loostra.cz/images/rendering/ZS00016/zs00016-2-0001.1.png?version=1&width=500&height=500&objectFit=contain', popis: 'Mikina Gildan 18500 z Loostry s motivem Hvězda života.' },
-    'mikina-srdce-na-ceste-spreadshop': { nazev: 'Mikina Život saniťáka – Srdce na cestě (Spreadshop)', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka0.myspreadshop.de/srdce+na+cest%C4%9B-A69e0f6bd2a1bdc4c7b53b0ea?productType=1565&sellable=l2eL2LQZ1rHrgpnyVwzv-1565-23&appearance=2', obrazek: 'https://image.spreadshirtmedia.net/image-server/v1/products/T1565A2PA4267PT17X32Y0D305761774W25000H25000/views/1,width=450,height=450,appearanceId=2,backgroundColor=F2F2F2,srdce-na-ceste.jpg', popis: 'Mikina ze Spreadshopu s motivem Srdce na cestě.' },
-    'mikina-neuhybam-pomaham-spreadshop': { nazev: 'Mikina Život saniťáka – Neuhýbám Pomáhám', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka0.myspreadshop.de/neuh%C3%BDba%CC%81m+pom%C3%A1h%C3%A1m-A69e0f6e32a1bdc4c7b53b0f2?productType=1565&sellable=3YbN3VJ4Q5hLzE6Gq9oX-1565-23&appearance=2', obrazek: 'https://image.spreadshirtmedia.net/image-server/v1/products/T1565A2PA4267PT17X27Y5D305761783W20436H25000/views/1,width=450,height=450,appearanceId=2,backgroundColor=F2F2F2,neuhybam-pomaham.jpg', popis: 'Mikina ze Spreadshopu s motivem Neuhýbám Pomáhám.' },
-    'mikina-hvezda-ambulance-spreadshop': { nazev: 'Mikina Život saniťáka – Hvězda Ambulance', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka0.myspreadshop.de/hv%C4%9Bzda+ambulance-A69e0f5b82a1bdc4c7b53afc9?productType=1565&sellable=D8lYbG9zJkS5jV6wR4pQ-1565-23&appearance=2', obrazek: 'https://image.spreadshirtmedia.net/image-server/v1/products/T1565A2PA4267PT17X33Y5D305761536W23448H25000/views/1,width=450,height=450,appearanceId=2,backgroundColor=F2F2F2,hvezda-ambulance.jpg', popis: 'Mikina ze Spreadshopu s motivem Hvězda Ambulance.' },
-    termohrnek: { nazev: 'Termohrnek 550 ml', cena: 619, obchod: LOOSTRA, popis: 'Termohrnek o objemu 550 ml s motivem Život saniťáka.' },
-    ksiltovka: { nazev: 'Kšiltovka', cena: 429, obchod: LOOSTRA, popis: 'Kšiltovka s motivem Život saniťáka.' }
+    'mikina-srdce-na-ceste-velky-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (velký motiv)', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16355', obrazek: 'https://zivot-sanitaka.merchsite.shop/images/mockups/export-9c846349-559e-4472-afad-b6a568934c66.png', popis: 'Mikina Gildan 18500 z Loostry s velkým motivem Srdce na cestě.' },
+    'mikina-srdce-na-ceste-maly-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (malý motiv)', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16360', obrazek: 'https://zivot-sanitaka.merchsite.shop/images/mockups/export-629e8b17-4f1c-43b8-ae45-a70f8e61bcf7.png', popis: 'Mikina Gildan 18500 z Loostry s malým motivem Srdce na cestě.' },
+    'mikina-logo-loostra': { nazev: 'Mikina Život saniťáka – Logo Život saniťáka', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16359', obrazek: 'https://zivot-sanitaka.merchsite.shop/images/mockups/export-32ceb402-82be-45d1-9184-51e99b545828.png', popis: 'Mikina Gildan 18500 z Loostry s logem Život saniťáka.' },
+    'mikina-hvezda-zivota-loostra': { nazev: 'Mikina Život saniťáka – Hvězda života', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16358', obrazek: 'https://zivot-sanitaka.merchsite.shop/images/mockups/export-ad083123-8ce7-45f2-a4d9-1e5c7af227cf.png', popis: 'Mikina Gildan 18500 z Loostry s motivem Hvězda života.' },
+    'mikina-srdce-na-ceste-spreadshop': { nazev: 'Mikina Život saniťáka – Srdce na cestě (Spreadshop)', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka0.myspreadshop.de/srdce+na+cest%C4%9B-A69e0f6bd2a1bdc4c7b53b0ea?productType=1565&sellable=l2eL2LQZ1rHrgpnyVwzv-1565-23&appearance=2', obrazek: 'https://image.spreadshirtmedia.net/image-server/v1/products/DPT20A1259DPV1D32585172405550X0Y523W2147H1878/views/1/srdce-na-ceste-ekg-cervena.png?width=2000&height=2000&appearanceId=1259', popis: 'Mikina ze Spreadshopu s motivem Srdce na cestě.' },
+    'mikina-neuhybam-pomaham-spreadshop': { nazev: 'Mikina Život saniťáka – Neuhýbám Pomáhám', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka0.myspreadshop.de/neuh%C3%BDba%CC%81m+pom%C3%A1h%C3%A1m-A69e0f6e32a1bdc4c7b53b0f2?productType=1565&sellable=3YbN3VJ4Q5hLzE6Gq9oX-1565-23&appearance=2', obrazek: 'https://image.spreadshirtmedia.net/image-server/v1/products/DPT20A317DPV1D32585172205550X0Y523W2147H1878/views/1/neuhybam-pomaham.png?width=2000&height=2000&appearanceId=317', popis: 'Mikina ze Spreadshopu s motivem Neuhýbám Pomáhám.' },
+    'mikina-hvezda-ambulance-spreadshop': { nazev: 'Mikina Život saniťáka – Hvězda Ambulance', cena: 899, cenaVelka: 1049, obchod: 'https://zivot-sanitaka0.myspreadshop.de/hv%C4%9Bzda+ambulance-A69e0f5b82a1bdc4c7b53afc9?productType=1565&sellable=D8lYbG9zJkS5jV6wR4pQ-1565-23&appearance=2', obrazek: 'https://image.spreadshirtmedia.net/image-server/v1/products/DPT20A1259DPV1D32585172154771X0Y523W2147H1878/views/1/hvezda-ambulance-had.png?width=2000&height=2000&appearanceId=1259', popis: 'Mikina ze Spreadshopu s motivem Hvězda Ambulance.' },
+    termohrnek: { nazev: 'Termohrnek 550 ml', cena: 619, obchod: 'https://zivot-sanitaka0.myspreadshop.de/hv%C4%9Bzda+ambulance-A69e0f5b82a1bdc4c7b53afc9?productType=DPT-5500&sellable=D8lYbG9zJkS5jV6wR4pQ-DPT-5500-1&appearance=2', obrazek: 'https://zivot-sanitaka.merchsite.shop/images/mockups/export-b05e8a67-a763-4883-aedc-459c829d18a8.png', popis: 'Termohrnek o objemu 550 ml s motivem Život saniťáka.' },
+    ksiltovka: { nazev: 'Kšiltovka', cena: 429, obchod: 'https://zivot-sanitaka0.myspreadshop.de/hv%C4%9Bzda+ambulance-A69e0f5b82a1bdc4c7b53afc9?productType=DPT-1000&sellable=D8lYbG9zJkS5jV6wR4pQ-DPT-1000-1&appearance=2', obrazek: 'https://zivot-sanitaka.merchsite.shop/images/mockups/export-189d2ce9-6789-4e97-85f6-76dc35247a22.png', popis: 'Kšiltovka s motivem Život saniťáka.' }
   };
   function cena(id, velikost) {
     var p = PRODUKTY[id];
@@ -34,7 +34,18 @@
     '.eshopSleva{background:#14532d;border:1px solid #22c55e;border-radius:14px;padding:14px 18px;font-weight:700;font-size:18px;margin:16px 0 22px;color:#dcfce7}',
     '.eshopMrizka{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}',
     '.eshopKarta{background:rgba(255,255,255,.05);border:1px solid rgba(34,197,94,.45);border-radius:16px;padding:18px;display:flex;flex-direction:column}',
-    '.eshopFoto{width:100%;aspect-ratio:1;object-fit:contain;background:#f2f2f2;border-radius:12px;margin:0 0 14px}',
+    '.eshopGalerie{margin:0 0 14px}',
+    '.eshopFotoObal{overflow:hidden;border-radius:12px;background:#f2f2f2;aspect-ratio:1}',
+    '.eshopFoto{width:100%;height:100%;object-fit:contain;display:block;transition:transform .25s}',
+    '.eshopFoto.detail{transform:scale(1.9)}',
+    '.eshopGalerieOvladani{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}',
+    '.eshopGalerieOvladani button{width:36px;height:36px;border-radius:50%;border:1px solid #22c55e;background:transparent;color:#bbf7d0;font-size:20px;font-weight:800;cursor:pointer}',
+    '.eshopGaleriePopis{font-size:13px;color:#dcfce7;text-align:center;flex:1}',
+    '.eshopNahledy{display:flex;gap:8px}',
+    '.eshopNahled{flex:1;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#f2f2f2;cursor:pointer}',
+    '.eshopNahled.aktivni{border-color:#22c55e}',
+    '.eshopNahled img{width:100%;aspect-ratio:1;object-fit:contain;display:block}',
+    '.eshopNahled img.detail{transform:scale(1.9)}',
     '.eshopCena{color:#22c55e;font-size:26px;font-weight:900;margin:6px 0 2px}',
     '.eshopPozn{color:#b7d8c2;font-size:13px;margin:0 0 14px}',
     '.eshopKarta label{display:block;font-weight:700;margin:8px 0 5px;color:#dcfce7}',
@@ -57,14 +68,28 @@
   function moznosti(hodnoty, vybrana) {
     return hodnoty.map(function (h) { return '<option' + (h === vybrana ? ' selected' : '') + '>' + h + '</option>'; }).join('');
   }
+  function galerie(p) {
+    var snimky = [
+      { src: p.obrazek, popis: 'Přední strana / motiv', detail: false },
+      p.obrazek2 ? { src: p.obrazek2, popis: 'Další pohled / jiná barva', detail: false } : { src: p.obrazek, popis: 'Detail motivu', detail: true },
+      { src: p.obrazek, popis: p.obrazek2 ? 'Detail motivu' : 'Celkový pohled', detail: !!p.obrazek2 }
+    ];
+    var nahledy = snimky.map(function (s, i) {
+      return '<button type="button" class="eshopNahled' + (i === 0 ? ' aktivni' : '') + '" data-galerie-nahled data-src="' + s.src + '" data-popis="' + s.popis + '" data-detail="' + (s.detail ? '1' : '') + '" aria-label="' + s.popis + '"><img class="' + (s.detail ? 'detail' : '') + '" src="' + s.src + '" alt="' + p.nazev + ' – ' + s.popis + '" loading="lazy"></button>';
+    }).join('');
+    return '<div class="eshopGalerie"><div class="eshopFotoObal"><img class="eshopFoto" data-galerie-foto src="' + snimky[0].src + '" alt="' + p.nazev + '" loading="lazy"></div>' +
+      '<div class="eshopGalerieOvladani"><button type="button" data-galerie-predchozi aria-label="Předchozí obrázek">‹</button>' +
+      '<span class="eshopGaleriePopis" data-galerie-popis>' + snimky[0].popis + '</span>' +
+      '<button type="button" data-galerie-dalsi aria-label="Další obrázek">›</button></div>' +
+      '<div class="eshopNahledy">' + nahledy + '</div></div>';
+  }
   function karta(id) {
     var p = PRODUKTY[id];
     var poznamka = p.cenaVelka ? 'Velikosti 3XL–5XL: 1 049 Kč. Cena po slevě, včetně poštovného.' : 'Cena po slevě, včetně poštovného.';
     var vyber = p.cenaVelka ?
       '<label>Velikost<select data-eshop-velikost>' + moznosti(VELIKOSTI, 'M') + '</select></label>' +
       '<label>Barva<select data-eshop-barva>' + moznosti(BARVY, 'Černá') + '</select></label>' : '';
-    return '<div class="eshopKarta">' +
-      (p.obrazek ? '<img class="eshopFoto" src="' + p.obrazek + '" alt="' + p.nazev + '" loading="lazy">' : '') +
+    return '<div class="eshopKarta">' + galerie(p) +
       '<h3>' + p.nazev + '</h3><div class="eshopCena">' + kc(p.cena) + '</div>' +
       '<p class="eshopPozn">' + poznamka + '</p><p>' + p.popis + '</p>' + vyber +
       '<button type="button" class="eshopBtn" data-eshop-produkt="' + id + '">Koupit přímo u nás se slevou 5 %</button>' +
@@ -103,6 +128,30 @@
     'Reklamaci vadného zboží uplatněte e-mailem na doprava@partners-taxi.cz s popisem vady a fotografií; reklamaci vyřídíme bez zbytečného odkladu, nejpozději do 30 dnů.</p></div>' +
     '</div>';
   document.body.appendChild(overlay);
+  function zobrazSnimek(galerieEl, index) {
+    var nahledy = Array.prototype.slice.call(galerieEl.querySelectorAll('[data-galerie-nahled]'));
+    var i = (index + nahledy.length) % nahledy.length;
+    var nahled = nahledy[i];
+    var foto = galerieEl.querySelector('[data-galerie-foto]');
+    foto.src = nahled.getAttribute('data-src');
+    foto.classList.toggle('detail', nahled.getAttribute('data-detail') === '1');
+    galerieEl.querySelector('[data-galerie-popis]').textContent = nahled.getAttribute('data-popis') + ' (' + (i + 1) + '/' + nahledy.length + ')';
+    nahledy.forEach(function (n, j) { n.classList.toggle('aktivni', j === i); });
+    galerieEl.setAttribute('data-galerie-index', i);
+  }
+  overlay.querySelectorAll('.eshopGalerie').forEach(function (g) { zobrazSnimek(g, 0); });
+  overlay.addEventListener('click', function (e) {
+    var nahled = e.target.closest('[data-galerie-nahled]');
+    var predchozi = e.target.closest('[data-galerie-predchozi]');
+    var dalsi = e.target.closest('[data-galerie-dalsi]');
+    if (nahled) {
+      var g1 = nahled.closest('.eshopGalerie');
+      zobrazSnimek(g1, Array.prototype.indexOf.call(g1.querySelectorAll('[data-galerie-nahled]'), nahled));
+    } else if (predchozi || dalsi) {
+      var g2 = (predchozi || dalsi).closest('.eshopGalerie');
+      zobrazSnimek(g2, parseInt(g2.getAttribute('data-galerie-index') || '0', 10) + (dalsi ? 1 : -1));
+    }
+  });
   var produktEl = document.getElementById('eshopProdukt');
   var velikostEl = document.getElementById('eshopVelikost');
   var barvaEl = document.getElementById('eshopBarva');
