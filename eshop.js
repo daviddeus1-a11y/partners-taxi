@@ -1,4 +1,4 @@
-/* E-shop Život saniťáka – partners-taxi.cz */
+/* E-shop Život saniťáka – partners-taxi.cz – galerie obrázků */
 (function () {
   'use strict';
   var IBAN = 'CZ8708000000008216781359';
