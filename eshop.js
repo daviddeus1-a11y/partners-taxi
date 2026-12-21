@@ -91,7 +91,7 @@
       '<label>Barva<select data-eshop-barva>' + moznosti(BARVY, 'Černá') + '</select></label>' : '';
     return '<div class="eshopKarta">' + galerie(p) +
       '<h3>' + p.nazev + '</h3><div class="eshopCena">' + kc(p.cena) + '</div>' +
-      '<p class="eshopPozn">' + poznamka + '</p><p>' + p.popis + '</p>' + vyber +
+      '<p class="eshopPozn">' + poznamka + '</p><p class="eshopPozn">🎁 Výhoda nákupu u nás: ke každé zaplacené objednávce dostanete e-mailem jednorázový kupón na 50 Kč slevu na další nákup (platnost 3 měsíce).</p><p>' + p.popis + '</p>' + vyber +
       '<button type="button" class="eshopBtn" style="margin-top:auto" data-eshop-produkt="' + id + '">Koupit přímo u nás se slevou 5 %</button>' +
       '</div>';
   }
@@ -141,7 +141,7 @@
   }
   overlay.querySelectorAll('.eshopGalerie').forEach(function (g) { zobrazSnimek(g, 0); });
   overlay.addEventListener('click', function (e) {
-    var nahled = e.target.closest('[data-galerie-nahled]');
+    var fotoKlik = e.target.closest('[data-galerie-foto]'); if (fotoKlik) { otevriLightbox(fotoKlik.closest('.eshopGalerie')); return; } var nahled = e.target.closest('[data-galerie-nahled]');
     var predchozi = e.target.closest('[data-galerie-predchozi]');
     var dalsi = e.target.closest('[data-galerie-dalsi]');
     if (nahled) {
