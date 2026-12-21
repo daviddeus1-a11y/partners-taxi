@@ -142,7 +142,7 @@
   overlay.querySelectorAll('.eshopGalerie').forEach(function (g) { zobrazSnimek(g, 0); });
   overlay.addEventListener('click', function (e) {
     var fotoKlik = e.target.closest('[data-galerie-foto]'); if (fotoKlik) { otevriLightbox(fotoKlik.closest('.eshopGalerie')); return; } var nahled = e.target.closest('[data-galerie-nahled]');
-    var predchozi = e.target.closest('[data-galerie-predchozi]');
+    var nahled = e.target.closest('[data-galerie-nahled]'); var predchozi = e.target.closest('[data-galerie-predchozi]');
     var dalsi = e.target.closest('[data-galerie-dalsi]');
     if (nahled) {
       var g1 = nahled.closest('.eshopGalerie');
