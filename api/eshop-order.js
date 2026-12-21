@@ -51,14 +51,14 @@ module.exports = async function (req, res) {
     promo = await najdiKupon(slevovyKod).catch(function () { return null; });
     if (!promo) return res.status(400).json({ ok: false, error: 'Slevový kód ' + slevovyKod + ' není platný, už byl použit, nebo mu vypršela platnost. Objednávka nebyla odeslána.' });
     sleva = 50;
-    try { await pouzijKupon(promo, cislo); } catch (e) { return res.status(502).json({ ok: false, error: 'Slevový kód se nepodařilo uplatnit, zkuste to prosím znovu. Objednávka nebyla odeslána.' }); }
+    try { await pouzijKupon(promo, cislo, telefon, jmeno); } catch (e) { return res.status(502).json({ ok: false, error: 'Slevový kód už byl použit, nebo se ho nepodařilo uplatnit. Objednávka nebyla odeslána.' }); }
   }
   const cena = Math.max(0, cenaPredSlevou - sleva);
   const spd = 'SPD*1.0*ACC:' + IBAN + '*AM:' + cena.toFixed(2) + '*CC:CZK*MSG:' + cislo + '*X-VS:' + vs;
   const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(spd);
   const varianta = 'velikost: ' + velikost + (barva ? ', barva: ' + barva : '');
   const slevaRadek = sleva ? 'Sleva: -50 Kč (jednorázový kód ' + slevovyKod + ' spárovaný s touto objednávkou)' : '';
-  const payload = Buffer.from(JSON.stringify({ cislo: cislo, email: email, jmeno: jmeno, produkt: produkt.nazev, varianta: varianta, cena: cena }), 'utf8').toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ cislo: cislo, email: email, jmeno: jmeno, produkt: produkt.nazev, varianta: varianta, cena: cena, telefon: telefon, datum: Date.now() }), 'utf8').toString('base64url');
   const potvrzeniUrl = 'https://partners-taxi.cz/api/eshop-order?potvrdit=' + encodeURIComponent(payload + '.' + podpis(payload));
   const zakaznikText = ['Děkujeme za objednávku v e-shopu Partners Taxi.', '', 'Číslo objednávky: ' + cislo, 'Produkt: ' + produkt.nazev + ' (' + varianta + ')', sleva ? 'Cena před slevou: ' + cenaPredSlevou + ' Kč' : '', slevaRadek, 'Cena k úhradě: ' + cena + ' Kč', '', 'Pokyny k platbě převodem:', 'Účet: ' + UCET, 'Částka: ' + cena + ' Kč', 'Variabilní symbol: ' + vs, 'Zpráva pro příjemce: ' + cislo, 'QR platbu najdete také na webu po odeslání objednávky.', '', 'Po potvrzení platby vám e-mailem pošleme doklad/potvrzení a unikátní jednorázový kupón na 50 Kč slevu na další nákup v e-shopu (platnost 3 měsíce).', 'Partners Taxi, ' + MAJITEL].filter(Boolean).join('\n');
   const majitelText = ['Nová objednávka z e-shopu partners-taxi.cz', '', 'Číslo objednávky: ' + cislo, 'Produkt: ' + produkt.nazev + ' (' + varianta + ')', sleva ? 'Cena před slevou: ' + cenaPredSlevou + ' Kč' : '', slevaRadek, 'Cena k úhradě: ' + cena + ' Kč', 'Variabilní symbol: ' + vs, 'Zpráva pro příjemce: ' + cislo, '', 'Jméno: ' + jmeno, 'Adresa: ' + adresa, 'Telefon: ' + telefon, 'E-mail: ' + email, '', 'Zákazníkovi bylo odesláno automatické potvrzení s číslem objednávky a pokyny k platbě.', 'Po Davidově potvrzení platby klikněte na odkaz níže – zákazníkovi se automaticky pošle doklad/potvrzení a jednorázový kupón 50 Kč (platnost 3 měsíce):', potvrzeniUrl].filter(Boolean).join('\n');
@@ -72,30 +72,30 @@ module.exports = async function (req, res) {
   function podpis(s) { return crypto.createHmac('sha256', process.env.RESEND_API_KEY || '').update(s).digest('hex'); }
   function overToken(token) { const casti = String(token || '').split('.'); if (casti.length !== 2 || podpis(casti[0]) !== casti[1]) return null; try { return JSON.parse(Buffer.from(casti[0], 'base64url').toString('utf8')); } catch (e) { return null; } }
   function naHtml(text, qr) { return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">' + text.split('\n').map(function (r) { return r ? '<div>' + esc(r) + '</div>' : '<br>'; }).join('') + (qr ? '<p><img src="' + qrUrl + '" width="220" height="220" alt="QR platba"></p>' : '') + '</div>'; }
-  async function stripe(cesta, parametry, metoda) {
-    if (!process.env.STRIPE_SECRET_KEY) throw new Error('STRIPE_SECRET_KEY není nastaven');
-    const r = await fetch('https://api.stripe.com/v1/' + cesta, { method: metoda || 'POST', headers: { 'Authorization': 'Bearer ' + process.env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' }, body: parametry ? new URLSearchParams(parametry).toString() : undefined });
-    const odpoved = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error('Stripe ' + r.status + ': ' + JSON.stringify(odpoved).slice(0, 300));
+  async function firebase(cesta, metoda, telo) {
+    const r = await fetch('https://taxi-varnsdorf-774419608-default-rtdb.firebaseio.com/' + cesta, { method: metoda || 'GET', headers: { 'Content-Type': 'application/json' }, body: telo ? JSON.stringify(telo) : undefined });
+    const odpoved = await r.json().catch(function () { return null; });
+    if (!r.ok) throw new Error('Firebase ' + r.status + ': ' + JSON.stringify(odpoved).slice(0, 300));
+     
     return odpoved;
   }
   async function najdiKupon(kod) {
-    if (!/^PT50-[A-F0-9]{8}$/.test(kod)) return null;
-    const seznam = await stripe('promotion_codes?code=' + encodeURIComponent(kod) + '&limit=1', null, 'GET');
-    const p = seznam.data && seznam.data[0];
-    if (!p || !p.active || p.times_redeemed > 0) return null;
-    if (p.expires_at && p.expires_at * 1000 < Date.now()) return null;
-    if (!p.coupon || p.coupon.amount_off !== 5000 || p.coupon.currency !== 'czk') return null;
-    return p;
+    const shoda = /^PT50-(\d{8})-([A-F0-9]{12})-([A-F0-9]{8})$/.exec(kod); if (!shoda) return null;
+    const platnostDo = Date.UTC(+shoda[1].slice(0, 4), +shoda[1].slice(4, 6) - 1, +shoda[1].slice(6, 8), 23, 59, 59);
+    if (platnostDo < Date.now()) return null;
+    const podpisKodu = crypto.createHmac('sha256', process.env.RESEND_API_KEY || '').update('kupon:' + shoda[1] + ':' + shoda[2]).digest('hex').slice(0, 8).toUpperCase();
+    if (podpisKodu !== shoda[3]) return null;
+    return { kod: kod, platnostDo: platnostDo, zdrojSuffix: shoda[2] };
+     
   }
-  async function pouzijKupon(p, cisloObjednavky) { await stripe('promotion_codes/' + p.id, { 'active': 'false', 'metadata[used_order]': cisloObjednavky, 'metadata[source_order]': (p.metadata && p.metadata.source_order) || '' }); }
+  async function pouzijKupon(p, cisloObjednavky, telefon, jmeno) { await firebase('contracts/eshop-kupon-pouzity-' + p.zdrojSuffix + '.json', 'PUT', { phone: telefon, name: 'E-shop kupón uplatněn – nejde o jízdu', status: 'new', source: 'web-form', createdAt: Date.now(), trackingToken: podpis('tracking:' + p.kod).slice(0, 32), orderCode: cisloObjednavky.split('-').pop(), price: 50, note: JSON.stringify({ eshopCouponUsed: true, code: p.kod, usedOrder: cisloObjednavky, sourceSuffix: p.zdrojSuffix, customer: jmeno }) }); }
   async function vytvorKupon(o) {
-    const kod = 'PT50-' + crypto.createHmac('sha256', process.env.RESEND_API_KEY || '').update('kupon:' + o.cislo).digest('hex').slice(0, 8).toUpperCase();
-    const nalezene = await stripe('promotion_codes?code=' + encodeURIComponent(kod) + '&limit=1', null, 'GET');
-    if (nalezene.data && nalezene.data[0]) return { kod: kod, platnost: new Date(nalezene.data[0].expires_at * 1000) };
-    const platnost = new Date(); platnost.setMonth(platnost.getMonth() + 3);
-    const coupon = await stripe('coupons', { 'amount_off': '5000', 'currency': 'czk', 'duration': 'once', 'name': 'E-shop sleva 50 Kč ' + o.cislo });
-    await stripe('promotion_codes', { 'coupon': coupon.id, 'code': kod, 'max_redemptions': '1', 'expires_at': String(Math.floor(platnost.getTime() / 1000)), 'metadata[source_order]': o.cislo, 'metadata[email]': o.email });
+    const platnost = new Date(o.datum || Date.now()); platnost.setMonth(platnost.getMonth() + 3);
+    const platnostTextKod = platnost.toISOString().slice(0, 10).replace(/-/g, ''); const zdrojSuffix = o.cislo.split('-').pop();
+    const kod = 'PT50-' + platnostTextKod + '-' + zdrojSuffix + '-' + crypto.createHmac('sha256', process.env.RESEND_API_KEY || '').update('kupon:' + platnostTextKod + ':' + zdrojSuffix).digest('hex').slice(0, 8).toUpperCase();
+    await firebase('contracts/eshop-kupon-' + zdrojSuffix + '.json', 'PUT', { phone: o.telefon || '774419608', name: 'E-shop kupón 50 Kč – nejde o jízdu', status: 'new', source: 'web-form', createdAt: Date.now(), trackingToken: podpis('tracking:' + kod).slice(0, 32), orderCode: zdrojSuffix, price: 50, note: JSON.stringify({ eshopCoupon: true, code: kod, amount: 50, sourceOrder: o.cislo, expiresAt: platnost.toISOString(), email: o.email }) }).catch(function () {});
+     
+     
     return { kod: kod, platnost: platnost };
   }
   function strankaPotvrzeni(token) {
