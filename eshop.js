@@ -163,7 +163,7 @@
   function spd(cislo, vs) {
     var p = PRODUKTY[produktEl.value];
     var castka = cena(produktEl.value, velikostEl.value).toFixed(2);
-    var zprava = cislo || ('E-shop Zivot sanitaka ' + p.nazev.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+    var zprava = (cislo || ('E-shop Zivot sanitaka ' + p.nazev)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '-').slice(0, 60);
     return { text: 'SPD*1.0*ACC:' + IBAN + '*AM:' + castka + '*CC:CZK*MSG:' + zprava + (vs ? '*X-VS:' + vs : ''), zprava: zprava };
   }
   function vykresliQr(cislo, vs) { if (PRODUKTY[produktEl.value].barvy) barvaEl.value = PRODUKTY[produktEl.value].barvy[0]; if (PRODUKTY[produktEl.value].cenaVelka && !velikostEl.value) velikostEl.value = 'M';
@@ -174,11 +174,11 @@
     var box = document.getElementById('eshopQrKod');
     box.innerHTML = '';
     if (window.QRCode) {
-      new QRCode(box, { text: q.text, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M });
+      try { new QRCode(box, { text: q.text, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M }); if (!box.firstChild) throw new Error('QR'); } catch (e) { box.innerHTML = '<img alt="QR kód pro platbu" width="170" height="170" src="https://api.qrserver.com/v1/create-qr-code/?size=340x340&margin=8&data=' + encodeURIComponent(q.text) + '">'; }
     } else {
       var s = document.createElement('script');
       s.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
-      s.onload = function () { vykresliQr(cislo, vs); };
+      s.onload = function () { vykresliQr(cislo, vs); }; s.onerror = function () { box.innerHTML = '<img alt="QR kód pro platbu" width="170" height="170" src="https://api.qrserver.com/v1/create-qr-code/?size=340x340&margin=8&data=' + encodeURIComponent(q.text) + '">'; };
       document.head.appendChild(s);
     }
   }
