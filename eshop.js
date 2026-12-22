@@ -3,6 +3,8 @@
   'use strict';
   var IBAN = 'CZ8708000000008216781359';
   var UCET = '8216781359/0800';
+  var SUMUP = { 589: 'https://pay.sumup.com/r/s/QMXWYLYQ', 639: 'https://pay.sumup.com/r/s/QWFDOOSH', 999: 'https://pay.sumup.com/r/s/QQSCFH1W', 1149: 'https://pay.sumup.com/r/s/QASYT69U', 619: 'https://pay.sumup.com/r/s/QP3MH9SV', 529: 'https://pay.sumup.com/r/s/QRXZXLJG' };
+  
   var LOOSTRA = 'https://zivot-sanitaka.merchsite.shop/en/catalog';
   var SPREADSHOP = 'https://zivot-sanitaka0.myspreadshop.de/';
   var VELIKOSTI = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
@@ -119,11 +121,13 @@
     '<div><strong>Platba předem QR kódem</strong><br>Částka: <strong id="eshopCastka"></strong><br>' +
     'Účet České spořitelny: ' + UCET + '<br>Zpráva pro příjemce: <span id="eshopZprava"></span><br>' +
     'Naskenujte QR kód v bankovní aplikaci. Výroba začne po přijetí platby.</div></div>' +
+    '<div class="eshopQr" id="eshopSumupBox"><div><strong>Platba kartou online přes SumUp</strong><br>Částka: <strong id="eshopSumupCastka"></strong><br>Nejdřív odešlete objednávku tlačítkem níže, potom zaplaťte kartou online. Výroba začne po přijetí platby.</div>' +
+    '<a id="eshopSumup" class="eshopBtn" style="width:auto;padding:14px 22px" href="#" target="_blank" rel="noopener">Zaplatit kartou online přes SumUp</a></div>' +
     '<button type="submit" class="eshopBtn" style="margin-top:16px">Odeslat objednávku</button>' +
     '<div id="eshopStav" role="status"></div></form>' +
     '<div class="eshopPodminky"><h3>Podmínky přímého prodeje</h3>' +
     '<p>Prodávající: David Deus, IČO 72663162. Objednávka se odesílá formulářem výše na e-mail doprava@partners-taxi.cz. ' +
-    'Platba probíhá předem QR platbou na podnikatelský účet České spořitelny ' + UCET + '; ceny jsou konečné včetně poštovného a slevy 5 % při nákupu přímo u nás. ' +
+    'Platba probíhá předem QR platbou na podnikatelský účet České spořitelny, nebo kartou online přes SumUp (odkaz výše); účet pro QR platbu je ' + UCET + '; ceny jsou konečné včetně poštovného a slevy 5 % při nákupu přímo u nás. ' +
     'Výroba zboží začíná až po přijetí platby. Dodací lhůtu vám potvrdíme e-mailem po přijetí objednávky a platby; zboží zasíláme poštou na adresu uvedenou v objednávce. ' +
     'Od smlouvy můžete odstoupit do 14 dnů od převzetí zboží, a to e-mailem na doprava@partners-taxi.cz; zboží vraťte nepoškozené a nepoužité, peníze vrátíme do 14 dnů od doručení vráceného zboží. ' +
     'Reklamaci vadného zboží uplatněte e-mailem na doprava@partners-taxi.cz s popisem vady a fotografií; reklamaci vyřídíme bez zbytečného odkladu, nejpozději do 30 dnů.</p></div>' +
@@ -165,6 +169,7 @@
   function vykresliQr(cislo, vs) { if (PRODUKTY[produktEl.value].barvy) barvaEl.value = PRODUKTY[produktEl.value].barvy[0]; if (PRODUKTY[produktEl.value].cenaVelka && !velikostEl.value) velikostEl.value = 'M';
     var q = spd(cislo, vs);
     document.getElementById('eshopCastka').textContent = kc(cena(produktEl.value, velikostEl.value));
+    var sumupCastka = cena(produktEl.value, velikostEl.value); var sumupOdkaz = SUMUP[sumupCastka]; var sumupBox = document.getElementById('eshopSumupBox'); if (sumupBox) { sumupBox.style.display = sumupOdkaz ? '' : 'none'; if (sumupOdkaz) { document.getElementById('eshopSumup').href = sumupOdkaz; document.getElementById('eshopSumupCastka').textContent = kc(sumupCastka); } }
     document.getElementById('eshopZprava').textContent = cislo ? ('Číslo objednávky / zpráva pro příjemce: ' + cislo + ' · Variabilní symbol: ' + vs) : (q.zprava + ' (po odeslání objednávky QR kód doplníme o unikátní číslo objednávky)');
     var box = document.getElementById('eshopQrKod');
     box.innerHTML = '';
