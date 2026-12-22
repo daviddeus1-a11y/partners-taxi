@@ -1,6 +1,6 @@
 // E-shop objednavka: unikátní číslo objednávky + e-mail majiteli a zákazníkovi (Resend).
 const crypto = require('crypto');
-const PRODUKTY = {
+const PRODUKTY = { 'cervene-triko-zivot-sanitaka-loostra': { nazev: 'Červené tričko Život saniťáka – krátký rukáv', cena: 589, cenaVelka: 639, barvy: ['Červená'] },
   'mikina-srdce-na-ceste-velky-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (velký motiv)', cena: 999, cenaVelka: 1149 },
   'mikina-srdce-na-ceste-maly-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (malý motiv)', cena: 999, cenaVelka: 1149 },
   'mikina-logo-loostra': { nazev: 'Mikina Život saniťáka – Logo Život saniťáka', cena: 999, cenaVelka: 1149 },
@@ -41,7 +41,7 @@ module.exports = async function (req, res) {
   const velikost = VELIKOSTI.indexOf(data.velikost) >= 0 ? data.velikost : '-';
   const produkt = PRODUKTY[data.produktId];
   if (!produkt || !jmeno || !adresa || !telefon || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Vyplňte prosím jméno, adresu, telefon, platný e-mail a vyberte produkt.' });
-  const cenaPredSlevou = (['3XL','4XL','5XL'].indexOf(velikost) >= 0 && produkt.cenaVelka) ? produkt.cenaVelka : produkt.cena;
+  if (produkt.barvy && produkt.barvy.indexOf(barva) < 0) return res.status(400).json({ ok: false, error: 'Tento produkt je dostupný pouze v červené barvě.' }); const cenaPredSlevou = (['3XL','4XL','5XL'].indexOf(velikost) >= 0 && produkt.cenaVelka) ? produkt.cenaVelka : produkt.cena;
   // Trvale unikátní číslo: rok + 48bitový kryptografický náhodný suffix (12 hex znaků), nikdy se neopakuje.
   const cislo = 'PT-ESHOP-' + new Date().getFullYear() + '-' + crypto.randomBytes(6).toString('hex').toUpperCase();
   const vs = String(1000000000 + (parseInt(crypto.createHash('sha256').update(cislo).digest('hex').slice(0, 12), 16) % 9000000000));
