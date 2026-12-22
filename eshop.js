@@ -7,7 +7,8 @@
   var SPREADSHOP = 'https://zivot-sanitaka0.myspreadshop.de/';
   var VELIKOSTI = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
   var BARVY = ['Černá', 'Bílá', 'Námořnická modrá', 'Šedá', 'Červená'];
-  var PRODUKTY = {
+  var PRODUKTY = {     'cervene-triko-zivot-sanitaka-loostra': { nazev: 'Červené tričko Život saniťáka – krátký rukáv', cena: 589, cenaVelka: 639, barvy: ['Červená'], obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16589', obrazek: 'https://zivot-sanitaka.merchsite.shop/images/products/16589/export-b34eae78-7f30-429b-8b3b-602ab7a7d8c1.png', popis: 'Červené tričko s krátkým rukávem a modrou hvězdou života – malý znak vpředu nalevo na hrudi a větší vzadu mezi lopatkami. Velikosti S–5XL. Cena včetně poštovného.' },
+    
     'mikina-srdce-na-ceste-velky-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (velký motiv)', cena: 999, cenaVelka: 1149, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16355', obrazek: 'https://zivot-sanitaka.merchsite.shop/_assets/mockups/exports/export-9c846349-559e-4472-afad-b6a568934c66.png', popis: 'Mikina Gildan 18500 z Loostry s velkým motivem Srdce na cestě.' },
     'mikina-srdce-na-ceste-maly-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (malý motiv)', cena: 999, cenaVelka: 1149, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16360', obrazek: 'https://zivot-sanitaka.merchsite.shop/_assets/mockups/exports/export-629e8b17-4f1c-43b8-ae45-a70f8e61bcf7.png', popis: 'Mikina Gildan 18500 z Loostry s malým motivem Srdce na cestě.' },
     'mikina-logo-loostra': { nazev: 'Mikina Život saniťáka – Logo Život saniťáka', cena: 999, cenaVelka: 1149, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16359', obrazek: 'https://zivot-sanitaka.merchsite.shop/_assets/mockups/exports/export-32ceb402-82be-45d1-9184-51e99b545828.png', popis: 'Mikina Gildan 18500 z Loostry s logem Život saniťáka.' },
@@ -85,10 +86,10 @@
   }
   function karta(id) {
     var p = PRODUKTY[id];
-    var poznamka = p.cenaVelka ? 'Velikosti 3XL–5XL: 1 149 Kč. Cena po slevě, včetně poštovného.' : 'Cena po slevě, včetně poštovného.';
+    var poznamka = p.cenaVelka ? 'Velikosti 3XL–5XL: ' + kc(p.cenaVelka) + '. Cena po slevě, včetně poštovného.' : 'Cena po slevě, včetně poštovného.';
     var vyber = p.cenaVelka ?
       '<label>Velikost<select data-eshop-velikost>' + moznosti(VELIKOSTI, 'M') + '</select></label>' +
-      '<label>Barva<select data-eshop-barva>' + moznosti(BARVY, 'Černá') + '</select></label>' : '';
+      '<label>Barva<select data-eshop-barva>' + moznosti(p.barvy || BARVY, p.barvy ? p.barvy[0] : 'Černá') + '</select></label>' : '';
     return '<div class="eshopKarta">' + galerie(p) +
       '<h3>' + p.nazev + '</h3><div class="eshopCena">' + kc(p.cena) + '</div>' +
       '<p class="eshopPozn">' + poznamka + '</p><p class="eshopPozn">🎁 Výhoda nákupu u nás: ke každé zaplacené objednávce dostanete e-mailem jednorázový kupón na 50 Kč slevu na další nákup (platnost 3 měsíce).</p><p>' + p.popis + '</p>' + vyber +
@@ -109,7 +110,7 @@
     '<label for="eshopJmeno">Jméno a příjmení</label><input id="eshopJmeno" name="jmeno" required autocomplete="name">' +
     '<label for="eshopAdresa">Adresa (ulice, číslo popisné, město, PSČ)</label><textarea id="eshopAdresa" name="adresa" rows="2" required autocomplete="street-address"></textarea>' +
     '<label for="eshopProdukt">Produkt</label><select id="eshopProdukt" name="produkt">' +
-    Object.keys(PRODUKTY).map(function (id) { var p = PRODUKTY[id]; return '<option value="' + id + '">' + p.nazev + ' – ' + kc(p.cena) + (p.cenaVelka ? ' (3XL–5XL 1 149 Kč)' : '') + '</option>'; }).join('') + '</select>' +
+    Object.keys(PRODUKTY).map(function (id) { var p = PRODUKTY[id]; return '<option value="' + id + '">' + p.nazev + ' – ' + kc(p.cena) + (p.cenaVelka ? ' (3XL–5XL ' + kc(p.cenaVelka) + ')' : '') + '</option>'; }).join('') + '</select>' +
     '<label for="eshopVelikost">Velikost (u mikiny)</label><select id="eshopVelikost" name="velikost"><option value="">–</option>' + moznosti(VELIKOSTI, '') + '</select>' +
     '<label for="eshopBarva">Barva</label><select id="eshopBarva" name="barva">' + moznosti(BARVY, 'Černá') + '</select>' +
     '<label for="eshopTelefon">Telefon</label><input id="eshopTelefon" name="telefon" type="tel" required autocomplete="tel">' +
@@ -178,7 +179,7 @@
   }
   produktEl.addEventListener('change', function () {
     if (PRODUKTY[produktEl.value].cenaVelka && !velikostEl.value) velikostEl.value = 'M';
-    if (!PRODUKTY[produktEl.value].cenaVelka) velikostEl.value = '';
+    if (!PRODUKTY[produktEl.value].cenaVelka) velikostEl.value = ''; if (PRODUKTY[produktEl.value].barvy) barvaEl.value = PRODUKTY[produktEl.value].barvy[0];
     vykresliQr();
   });
   velikostEl.addEventListener('change', function () { vykresliQr(); });
