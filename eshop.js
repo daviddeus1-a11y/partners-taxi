@@ -7,7 +7,7 @@
   var SPREADSHOP = 'https://zivot-sanitaka0.myspreadshop.de/';
   var VELIKOSTI = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
   var BARVY = ['Černá', 'Bílá', 'Námořnická modrá', 'Šedá', 'Červená'];
-  var PRODUKTY = {     'cervene-triko-zivot-sanitaka-loostra': { nazev: 'Červené tričko Život saniťáka – krátký rukáv', cena: 589, cenaVelka: 639, barvy: ['Červená'], obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16589', obrazek: 'https://zivot-sanitaka.merchsite.shop/images/products/16589/export-b34eae78-7f30-429b-8b3b-602ab7a7d8c1.png', popis: 'Červené tričko s krátkým rukávem a modrou hvězdou života – malý znak vpředu nalevo na hrudi a větší vzadu mezi lopatkami. Velikosti S–5XL. Cena včetně poštovného.' },
+  var PRODUKTY = {     'cervene-triko-zivot-sanitaka-loostra': { nazev: 'Červené tričko Život saniťáka – krátký rukáv', cena: 589, cenaVelka: 639, barvy: ['Červená'], obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16589', obrazek: 'https://zivot-sanitaka.merchsite.shop/_assets/mockups/exports/export-b34eae78-7f30-429b-8b3b-602ab7a7d8c1.png', popis: 'Červené tričko s krátkým rukávem a modrou hvězdou života – malý znak vpředu nalevo na hrudi a větší vzadu mezi lopatkami. Velikosti S–5XL. Cena včetně poštovného.' },
     
     'mikina-srdce-na-ceste-velky-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (velký motiv)', cena: 999, cenaVelka: 1149, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16355', obrazek: 'https://zivot-sanitaka.merchsite.shop/_assets/mockups/exports/export-9c846349-559e-4472-afad-b6a568934c66.png', popis: 'Mikina Gildan 18500 z Loostry s velkým motivem Srdce na cestě.' },
     'mikina-srdce-na-ceste-maly-loostra': { nazev: 'Mikina Život saniťáka – Srdce na cestě (malý motiv)', cena: 999, cenaVelka: 1149, obchod: 'https://zivot-sanitaka.merchsite.shop/en/product/16360', obrazek: 'https://zivot-sanitaka.merchsite.shop/_assets/mockups/exports/export-629e8b17-4f1c-43b8-ae45-a70f8e61bcf7.png', popis: 'Mikina Gildan 18500 z Loostry s malým motivem Srdce na cestě.' },
@@ -162,7 +162,7 @@
     var zprava = cislo || ('E-shop Zivot sanitaka ' + p.nazev.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
     return { text: 'SPD*1.0*ACC:' + IBAN + '*AM:' + castka + '*CC:CZK*MSG:' + zprava + (vs ? '*X-VS:' + vs : ''), zprava: zprava };
   }
-  function vykresliQr(cislo, vs) {
+  function vykresliQr(cislo, vs) { if (PRODUKTY[produktEl.value].barvy) barvaEl.value = PRODUKTY[produktEl.value].barvy[0]; if (PRODUKTY[produktEl.value].cenaVelka && !velikostEl.value) velikostEl.value = 'M';
     var q = spd(cislo, vs);
     document.getElementById('eshopCastka').textContent = kc(cena(produktEl.value, velikostEl.value));
     document.getElementById('eshopZprava').textContent = cislo ? ('Číslo objednávky / zpráva pro příjemce: ' + cislo + ' · Variabilní symbol: ' + vs) : (q.zprava + ' (po odeslání objednávky QR kód doplníme o unikátní číslo objednávky)');
