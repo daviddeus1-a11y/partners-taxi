@@ -112,7 +112,7 @@
     '<label for="eshopJmeno">Jméno a příjmení</label><input id="eshopJmeno" name="jmeno" required autocomplete="name">' +
     '<label for="eshopAdresa">Adresa (ulice, číslo popisné, město, PSČ)</label><textarea id="eshopAdresa" name="adresa" rows="2" required autocomplete="street-address"></textarea>' +
     '<label for="eshopProdukt">Produkt</label><select id="eshopProdukt" name="produkt">' +
-    Object.keys(PRODUKTY).map(function (id) { var p = PRODUKTY[id]; return '<option value="' + id + '">' + p.nazev + ' – ' + kc(p.cena) + (p.cenaVelka ? ' (3XL–5XL ' + kc(p.cenaVelka) + ')' : '') + '</option>'; }).join('') + '</select>' +
+    Object.keys(PRODUKTY).map(function (id) { var p = PRODUKTY[id]; return '<option value="' + id + '">' + p.nazev + ' – ' + kc(p.cena) + (p.cenaVelka ? ' (' + (p.velikosti ? '3XL ' : '3XL–5XL ') + kc(p.cenaVelka) + ')' : '') + '</option>'; }).join('') + '</select>' +
     '<label for="eshopVelikost">Velikost</label><select id="eshopVelikost" name="velikost"><option value="">–</option>' + moznosti(VELIKOSTI, '') + '</select>' +
     '<label for="eshopBarva">Barva</label><select id="eshopBarva" name="barva">' + moznosti(BARVY, 'Černá') + '</select>' +
     '<label for="eshopTelefon">Telefon</label><input id="eshopTelefon" name="telefon" type="tel" required autocomplete="tel">' +
