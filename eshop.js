@@ -88,7 +88,7 @@
   }
   function karta(id) {
     var p = PRODUKTY[id];
-    var poznamka = p.cenaVelka ? 'Velikosti 3XL–5XL: ' + kc(p.cenaVelka) + '. Cena po slevě, včetně poštovného.' : 'Cena po slevě, včetně poštovného.';
+    var poznamka = p.cenaVelka ? (p.velikosti ? 'Velikosti XS–3XL, 3XL: ' : 'Velikosti 3XL–5XL: ') + kc(p.cenaVelka) + '. Cena po slevě, včetně poštovného.' : 'Cena po slevě, včetně poštovného.';
     var vyber = p.cenaVelka ?
       '<label>Velikost<select data-eshop-velikost>' + moznosti(p.velikosti || VELIKOSTI, 'M') + '</select></label>' +
       '<label>Barva<select data-eshop-barva>' + moznosti(p.barvy || BARVY, p.barvy ? p.barvy[0] : 'Černá') + '</select></label>' : '';
@@ -166,7 +166,7 @@
     var zprava = (cislo || ('E-shop Zivot sanitaka ' + p.nazev)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '-').slice(0, 60);
     return { text: 'SPD*1.0*ACC:' + IBAN + '*AM:' + castka + '*CC:CZK*MSG:' + zprava + (vs ? '*X-VS:' + vs : ''), zprava: zprava };
   }
-  function seznamVelikosti(){var p=PRODUKTY[produktEl.value];if(!p.cenaVelka)return[];var s=(p.velikosti||VELIKOSTI).slice();if(produktEl.value==='mikina-bez-kapuce-neuhybam-loostra'&&barvaEl.value==='Písek')s=s.filter(function(v){return['3XL','4XL','5XL'].indexOf(v)<0;});return s;}function obnovVelikosti(){var s=seznamVelikosti();var cur=velikostEl.value;velikostEl.innerHTML='<option value="">–</option>'+s.map(function(v){return'<option'+(v===cur?' selected':'')+'>'+v+'</option>';}).join('');if(s.indexOf(cur)<0)velikostEl.value=s.indexOf('M')>=0?'M':'';}function vykresliQr(cislo, vs) { if (PRODUKTY[produktEl.value].cenaVelka && !velikostEl.value) velikostEl.value = 'M';
+  function seznamVelikosti(){var p=PRODUKTY[produktEl.value];if(!p.cenaVelka)return[];var s=(p.velikosti||VELIKOSTI).slice();if(produktEl.value==='mikina-bez-kapuce-neuhybam-loostra'&&barvaEl.value==='Písek')s=s.filter(function(v){return['3XL','4XL','5XL'].indexOf(v)<0;});return s;}function obnovVelikosti(){var s=seznamVelikosti();var cur=velikostEl.value;velikostEl.innerHTML='<option value="">–</option>'+s.map(function(v){return'<option'+(v===cur?' selected':'')+'>'+v+'</option>';}).join('');if(s.indexOf(cur)<0)velikostEl.value=s.indexOf('M')>=0?'M':'';}function vykresliQr(cislo, vs) { obnovVelikosti(); if (PRODUKTY[produktEl.value].cenaVelka && !velikostEl.value) velikostEl.value = 'M';
     var q = spd(cislo, vs);
     document.getElementById('eshopCastka').textContent = kc(cena(produktEl.value, velikostEl.value));
     var sumupCastka = cena(produktEl.value, velikostEl.value); var sumupOdkaz = SUMUP[sumupCastka]; var sumupBox = document.getElementById('eshopSumupBox'); if (sumupBox) { sumupBox.style.display = sumupOdkaz ? '' : 'none'; if (sumupOdkaz) { document.getElementById('eshopSumup').href = sumupOdkaz; document.getElementById('eshopSumupCastka').textContent = kc(sumupCastka); } }
@@ -183,11 +183,11 @@
     }
   }
   produktEl.addEventListener('change', function () {
-    if (PRODUKTY[produktEl.value].cenaVelka && !velikostEl.value) velikostEl.value = 'M';
+    obnovVelikosti(); if (PRODUKTY[produktEl.value].cenaVelka && !velikostEl.value) velikostEl.value = 'M';
     if (!PRODUKTY[produktEl.value].cenaVelka) velikostEl.value = ''; if (PRODUKTY[produktEl.value].barvy) barvaEl.value = PRODUKTY[produktEl.value].barvy[0];
     vykresliQr();
   });
-  velikostEl.addEventListener('change', function () { vykresliQr(); });
+  barvaEl.addEventListener('change', function () { obnovVelikosti(); vykresliQr(); }); velikostEl.addEventListener('change', function () { vykresliQr(); });
   function otevri(produkt) {
     overlay.classList.add('otevreno');
     document.body.style.overflow = 'hidden';
