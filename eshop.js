@@ -248,7 +248,7 @@
   });
   function otevriLightbox(galerie) { if (!galerie) return; var nahledy = galerie.querySelectorAll('[data-galerie-nahled]'); var snimky = Array.prototype.slice.call(nahledy).map(function (b) { return { src: b.getAttribute('data-src'), popis: b.getAttribute('data-popis') || '' }; }); if (!snimky.length) { var f = galerie.querySelector('[data-galerie-foto]'); snimky = [{ src: f.src, popis: f.alt || '' }]; } var aktivni = galerie.querySelector('[data-galerie-nahled].aktivni'); var index = aktivni ? Array.prototype.indexOf.call(nahledy, aktivni) : 0; if (index < 0) index = 0; var box = document.getElementById('eshopLightbox'); if (!box) { box = document.createElement('div'); box.id = 'eshopLightbox'; box.innerHTML = '<button type="button" id="eshopLightboxZavrit" aria-label="Zavřít">×</button><button type="button" id="eshopLightboxPredchozi" class="eshopLightboxBtn" aria-label="Předchozí obrázek">‹</button><img id="eshopLightboxFoto" alt=""><button type="button" id="eshopLightboxDalsi" class="eshopLightboxBtn" aria-label="Další obrázek">›</button><div id="eshopLightboxPopis"></div>'; document.body.appendChild(box); } function zobraz() { var foto = document.getElementById('eshopLightboxFoto'); foto.src = snimky[index].src; foto.alt = snimky[index].popis; document.getElementById('eshopLightboxPopis').textContent = snimky[index].popis + ' (' + (index + 1) + ' / ' + snimky.length + ')'; } function zavri() { box.classList.remove('otevreno'); document.removeEventListener('keydown', klavesy); } function klavesy(e) { if (e.key === 'Escape') zavri(); if (e.key === 'ArrowRight') { index = (index + 1) % snimky.length; zobraz(); } if (e.key === 'ArrowLeft') { index = (index - 1 + snimky.length) % snimky.length; zobraz(); } } document.getElementById('eshopLightboxZavrit').onclick = zavri; document.getElementById('eshopLightboxDalsi').onclick = function () { index = (index + 1) % snimky.length; zobraz(); }; document.getElementById('eshopLightboxPredchozi').onclick = function () { index = (index - 1 + snimky.length) % snimky.length; zobraz(); }; box.onclick = function (e) { if (e.target === box) zavri(); }; document.addEventListener('keydown', klavesy); box.classList.add('otevreno'); zobraz(); } function pridejZalozku() {
     var tlacitka = Array.prototype.slice.call(document.querySelectorAll('button, a'));
-    var kontakt = tlacitka.filter(function (el) { return el.textContent.trim() === 'Kontakt'; });
+    var kontakt = tlacitka.filter(function (el) { var t = el.textContent.trim(); return t === 'Kontakt' || t === 'Kdo jsme'; });
     var vlozeno = false;
     kontakt.forEach(function (el) {
       if (!el.parentNode || el.parentNode.querySelector('[data-eshop-zalozka]')) return;
@@ -257,9 +257,9 @@
       b.textContent = 'E-shop';
       b.className = el.className;
       b.setAttribute('data-eshop-zalozka', '1');
-      b.addEventListener('click', function () { otevri(); });
+      b.style.whiteSpace = 'nowrap'; b.style.flex = '0 0 auto'; b.style.paddingLeft = '8px'; b.style.paddingRight = '8px'; el.style.whiteSpace = 'nowrap'; el.style.paddingLeft = '8px'; el.style.paddingRight = '8px'; b.addEventListener('click', function () { if (location.hash !== '#eshop') { location.hash = 'eshop'; } else { otevri(); } });
       el.parentNode.insertBefore(b, el);
-      vlozeno = true;
+      if (el.closest && el.closest('header')) vlozeno = true;
     });
     return vlozeno;
   }
