@@ -257,7 +257,7 @@
       b.textContent = 'E-shop';
       b.className = el.className;
       b.setAttribute('data-eshop-zalozka', '1');
-      var hlavicka = el.closest ? el.closest('header') : null; if (hlavicka && window.innerWidth < 700) { var tel = hlavicka.querySelector('a[href^="tel:"]'); if (tel) { tel.style.whiteSpace = 'nowrap'; tel.style.paddingLeft = '10px'; tel.style.paddingRight = '10px'; tel.style.fontSize = '0'; } } b.style.whiteSpace = 'nowrap'; b.style.flex = '0 0 auto'; b.style.paddingLeft = '8px'; b.style.paddingRight = '8px'; el.style.whiteSpace = 'nowrap'; el.style.paddingLeft = '8px'; el.style.paddingRight = '8px'; b.addEventListener('click', function () { if (location.hash !== '#eshop') { location.hash = 'eshop'; } else { otevri(); } });
+      var hlavicka = el.closest ? (el.closest('header') || (el.closest('nav') ? el.closest('nav').parentNode : null)) : null; if (hlavicka && window.innerWidth < 700) { hlavicka.querySelectorAll('a[href^="tel:"]').forEach(function (tel) { tel.style.whiteSpace = 'nowrap'; tel.style.paddingLeft = '10px'; tel.style.paddingRight = '10px'; tel.style.fontSize = '0'; tel.style.minWidth = '0'; }); } b.style.whiteSpace = 'nowrap'; b.style.flex = '0 0 auto'; b.style.paddingLeft = '8px'; b.style.paddingRight = '8px'; el.style.whiteSpace = 'nowrap'; el.style.paddingLeft = '8px'; el.style.paddingRight = '8px'; b.addEventListener('click', function () { if (location.hash !== '#eshop') { location.hash = 'eshop'; } else { otevri(); } });
       el.parentNode.insertBefore(b, el);
       if (el.closest && el.closest('header')) vlozeno = true;
     });
