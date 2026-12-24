@@ -198,7 +198,7 @@ jobs.push(fetch('https://firestore.googleapis.com/v1/projects/taxi-varnsdorf-774
 return Promise.all(jobs).then(function(res){return res.indexOf(true)>=0;});});
 }
 var pendingOrder=null; function kmText(km){return km.toFixed(1).replace('.',',');}
-var t=norm(raw);
+function answer(raw){var t=norm(raw);
 var phoneMatch=raw.replace(/[\s-]/g,'').match(/(?:\+420)?(\d{9})/);
 var phone=phoneMatch?phoneMatch[1]:'';
 var route=/\bz\b.+\bdo\b|->|\bna adresu\b|\bod\b.+\bdo\b/.test(t);
