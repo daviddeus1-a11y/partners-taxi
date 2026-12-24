@@ -43,6 +43,10 @@ function cena(id, velikost) {
     '.eshopBox h3{color:#fff;font-size:20px;font-weight:800;margin:0 0 4px}',
     '.eshopZavrit{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;border:2px solid #22c55e;background:transparent;color:#22c55e;font-size:19px;font-weight:800;cursor:pointer}',
     '.eshopSleva{background:#14532d;border:1px solid #22c55e;border-radius:14px;padding:14px 18px;font-weight:700;font-size:18px;margin:16px 0 22px;color:#dcfce7}',
+    '.eshopZalozky{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}',
+    '.eshopZalozka{flex:1 1 120px;border:2px solid #22c55e;background:transparent;color:#dcfce7;border-radius:12px;padding:13px 10px;font-size:17px;font-weight:800;cursor:pointer}',
+    '.eshopZalozka.aktivni{background:#16a34a;color:#fff}',
+    '.eshopZalozka:hover{background:#14532d;color:#fff}',
     '.eshopMrizka{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}',
     '.eshopKarta{background:rgba(255,255,255,.05);border:1px solid rgba(34,197,94,.45);border-radius:16px;padding:18px;display:flex;flex-direction:column}',
     '.eshopGalerie{margin:0 0 14px}', '.eshopFoto{cursor:zoom-in}', '#eshopLightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:100000;display:none;align-items:center;justify-content:center}', '#eshopLightbox.otevreno{display:flex}', '#eshopLightbox img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:10px}', '.eshopLightboxBtn{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1px solid #22c55e;background:rgba(0,0,0,.6);color:#fff;font-size:30px;cursor:pointer}', '#eshopLightboxPredchozi{left:14px}', '#eshopLightboxDalsi{right:14px}', '#eshopLightboxZavrit{position:absolute;top:14px;right:14px;width:46px;height:46px;border-radius:50%;border:1px solid #22c55e;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer}', '#eshopLightboxPopis{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#dcfce7;font-size:15px}',
@@ -96,15 +100,22 @@ function cena(id, velikost) {
       '<button type="button" data-galerie-dalsi aria-label="Další obrázek">›</button></div>' +
       '<div class="eshopNahledy">' + nahledy + '</div></div>';
   }
+  function kategorie(id) {
+    var n = (id + ' ' + PRODUKTY[id].nazev).toLowerCase();
+    if (n.indexOf('mikina') >= 0) return 'mikiny';
+    if (n.indexOf('triko') >= 0 || n.indexOf('tričko') >= 0) return 'tricka';
+    if (n.indexOf('ksiltovka') >= 0 || n.indexOf('kšiltovka') >= 0 || n.indexOf('cepice') >= 0 || n.indexOf('čepice') >= 0) return 'cepice';
+    return 'ostatni';
+  }
   function karta(id) {
     var p = PRODUKTY[id];
     var poznamka = p.cenaVelka ? (p.velikosti ? 'Velikosti XS–3XL, 3XL: ' : 'Velikosti 3XL–5XL: ') + kc(p.cenaVelka) + '. Cena po slevě, včetně poštovného.' : 'Cena po slevě, včetně poštovného.';
     var vyber = p.cenaVelka ?
       '<label>Velikost<select data-eshop-velikost>' + moznosti(p.velikosti || VELIKOSTI, 'M') + '</select></label>' +
       '<label>Barva<select data-eshop-barva>' + moznosti(p.barvy || BARVY, p.barvy ? p.barvy[0] : 'Černá') + '</select></label>' : '';
-    return '<div class="eshopKarta">' + galerie(p) +
+    return '<div class="eshopKarta" data-eshop-kategorie="' + kategorie(id) + '">' + galerie(p) +
       '<h3>' + p.nazev + '</h3><div class="eshopCena">' + kc(p.cena) + '</div>' +
-      '<p class="eshopPozn">' + poznamka + '</p><p class="eshopPozn">🎁 Výhoda nákupu u nás: ke každé zaplacené objednávce dostanete e-mailem jednorázový kupón na 50 Kč slevu na další nákup (platnost 3 měsíce).</p><p>' + p.popis + '</p>' + vyber +
+      '<p class="eshopPozn">' + poznamka + '</p><p class="eshopPozn">🎁 Výhoda nákupu u nás: ke každé zaplacené objednávce dostanete e-mailem jednorázový kupón na 50 Kč slevu na další nákup (platnost 3 měsíce).</p><p>' + p.popis + (p.popis.indexOf('Je možná výroba na přání.') >= 0 ? '' : ' Je možná výroba na přání.') + '</p>' + vyber +
       '<button type="button" class="eshopBtn" style="margin-top:auto" data-eshop-produkt="' + id + '">Koupit přímo u nás se slevou 5 %</button>' +
       '</div>';
   }
@@ -116,6 +127,11 @@ function cena(id, velikost) {
     '<h2>E-shop Život saniťáka</h2>' +
     '<p>Merch Život saniťáka. Ceny jsou konečné, včetně poštovného.</p>' +
     '<div class="eshopSleva">Osobní sleva 5 % při nákupu přímo u nás</div>' +
+    '<div class="eshopZalozky" role="tablist" aria-label="Kategorie E-shopu">' +
+    '<button type="button" class="eshopZalozka aktivni" data-eshop-zalozka-kategorie="mikiny" role="tab" aria-selected="true">Mikiny</button>' +
+    '<button type="button" class="eshopZalozka" data-eshop-zalozka-kategorie="tricka" role="tab" aria-selected="false">Trička</button>' +
+    '<button type="button" class="eshopZalozka" data-eshop-zalozka-kategorie="cepice" role="tab" aria-selected="false">Čepice</button>' +
+    '<button type="button" class="eshopZalozka" data-eshop-zalozka-kategorie="ostatni" role="tab" aria-selected="false">Ostatní</button></div>' +
     '<div class="eshopMrizka">' + Object.keys(PRODUKTY).map(karta).join('') + '</div>' +
     '<form class="eshopForm" id="eshopForm">' +
     '<h3>Objednávka přímo u nás se slevou 5 %</h3>' +
@@ -143,6 +159,20 @@ function cena(id, velikost) {
     'Reklamaci vadného zboží uplatněte e-mailem na doprava@partners-taxi.cz s popisem vady a fotografií; reklamaci vyřídíme bez zbytečného odkladu, nejpozději do 30 dnů.</p></div>' +
     '</div>';
   document.body.appendChild(overlay);
+  function zobrazKategorii(kat) {
+    overlay.querySelectorAll('[data-eshop-zalozka-kategorie]').forEach(function (b) {
+      var aktivni = b.getAttribute('data-eshop-zalozka-kategorie') === kat;
+      b.classList.toggle('aktivni', aktivni);
+      b.setAttribute('aria-selected', aktivni ? 'true' : 'false');
+    });
+    overlay.querySelectorAll('.eshopKarta[data-eshop-kategorie]').forEach(function (k) {
+      k.style.display = k.getAttribute('data-eshop-kategorie') === kat ? '' : 'none';
+    });
+  }
+  overlay.querySelectorAll('[data-eshop-zalozka-kategorie]').forEach(function (b) {
+    b.addEventListener('click', function () { zobrazKategorii(b.getAttribute('data-eshop-zalozka-kategorie')); });
+  });
+  zobrazKategorii('mikiny');
   function zobrazSnimek(galerieEl, index) {
     var nahledy = Array.prototype.slice.call(galerieEl.querySelectorAll('[data-galerie-nahled]'));
     if (!nahledy.length) return;
