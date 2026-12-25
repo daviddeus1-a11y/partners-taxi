@@ -290,7 +290,7 @@ var ROUTES=[{to:'Varnsdorf místní (do 2,5 km)',km:'do 2,5',price:80,local:true
   msg('addMsg','Číslo smlouvy se nepodařilo rezervovat, smlouva nebyla vytvořena. Zkontroluj připojení a přihlášení a zkus to znovu. ('+(err&&err.message?err.message:err)+')',false);
  });
 });
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=6-20261211-1715').catch(function(){});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=7-20261225').catch(function(){});
 </script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>
@@ -1240,3 +1240,198 @@ if(typeof origRender==='function'&&!window.__ptPhoneNorm){
 try{renderContracts();}catch(e){}
 })();
 </script>
+<!--PT-SMLOUVA-PRED-JIZDOU 25.12.2026-->
+<script>
+/* Smlouva pred jizdou 25.12.2026 (David schvalil nasazeni).
+   Tok (Davidovo upresneni 25.12.2026, vzhled jako puvodne, jen kroky):
+        1) cesta k zakaznikovi - SMS se smlouvou a cenou, cislo se
+           prevezme samo z posledniho hovoru/SMS, SMS JEN tady,
+        2) "Zakaznik nalozen" - bez SMS, jen zapis GPS jako dosud,
+        3) "Zakaznik vylozen" - smlouva se dogeneruje s GPS, ulozi se
+           a v PC ji lze ulozit (stahnout / tisk PDF). Zadne SMS.
+   Vzhled, data, funkce i unikatni cislo smlouvy zustavaji jako dosud.
+   SMS se sama neodesila - vzdy jedno klepnuti Davida na velke tlacitko. */
+(function(){
+'use strict';
+function normPhone(v){return String(v||'').replace(/[^+0-9]/g,'').replace(/(?!^)\+/g,'');}
+function telOf(c){if(!c)return '';return normPhone(c.phone||c.customerPhone||c.customer_phone||c.telefon||c.Telefon||c.tel||'');}
+function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});}
+function gpsText(lat,lng){return (typeof lat==='number'&&typeof lng==='number')?(lat.toFixed(6)+', '+lng.toFixed(6)):'';}
+function contractSmsText(c,phase){
+  var NL='\n';
+  var when=(c.date||c.time)?((c.date||'')+' '+(c.time||'')).trim():(c.createdAt&&typeof fmt==='function'?fmt(c.createdAt):'');
+  var legal=(typeof legalBasis==='function')?legalBasis(c.source):'';
+  var lines=[
+    'Smlouva o přepravě č. '+(c.orderCode||''),
+    'Zákazník: '+(c.name||''),
+    'Datum a čas: '+when,
+    'Nakládka: '+(c.from||c.pickupGps||'Varnsdorf'),
+    'Vykládka: '+(c.to||''),
+    'Konečná cena: '+(c.price!=null?c.price+' Kč':''),
+    'Dopravce: David Deus, Partners Taxi, SPZ vozidla: 7AL 7677, telefon 774 419 608',
+    'Podmínky přepravy: čekání 5 Kč/min, první 3 minuty zdarma; zavazadla zdarma; pes po dohodě; platba hotově/QR.',
+    'Zákazník obdržel smlouvu a konečnou cenu před zahájením jízdy.'
+  ];
+  if(phase==='final'){
+    var pg=gpsText(c.pickupLat,c.pickupLng),dg=gpsText(c.dropoffLat,c.dropoffLng);
+    if(pg)lines.splice(4,0,'GPS nakládky: '+pg);
+    if(dg)lines.push('GPS vykládky: '+dg);
+    if(c.finishedAt&&typeof fmt==='function')lines.push('Jízda ukončena: '+fmt(c.finishedAt));
+  }
+  if(legal)lines.push(legal);
+  return lines.join(NL);
+}
+window.__ptProto={normPhone:normPhone,telOf:telOf,contractSmsText:contractSmsText};
+if(typeof document==='undefined'||!document.body)return;
+
+/* ---------- 4) telefon automaticky z hovoru / SMS ---------- */
+var LS_PHONE='ptLastCustomerPhone';
+function rememberPhone(number,source){
+  var tel=normPhone(number);if(!tel)return '';
+  try{localStorage.setItem(LS_PHONE,JSON.stringify({phone:tel,source:source||'',at:Date.now()}));}catch(e){}
+  var input=document.getElementById('cPhone');
+  if(input&&!input.value){input.value=tel;}
+  /* doplnit i k aktivni smlouve, pokud u ni telefon chybi */
+  try{
+    var a=(typeof activeOrder==='function')?activeOrder():null;
+    if(a&&a.c&&!telOf(a.c)){
+      a.c.phone=tel;a.c.customerPhone=tel;contractsCache[a.id]=a.c;
+      db.ref('contracts/'+a.id).update({phone:tel,customerPhone:tel,updatedAt:Date.now()}).catch(function(){});
+    }
+  }catch(e){}
+  return tel;
+}
+window.__ptLastCall=function(number){rememberPhone(number,'hovor');};
+window.__ptLastSms=function(number){rememberPhone(number,'sms');};
+try{
+  var saved=JSON.parse(localStorage.getItem(LS_PHONE)||'null');
+  var input0=document.getElementById('cPhone');
+  if(saved&&saved.phone&&input0&&!input0.value)input0.value=saved.phone;
+  if(input0)input0.addEventListener('change',function(){rememberPhone(input0.value,'rucne');});
+}catch(e){}
+
+/* ---------- spolecne okno (sheet) ve vzhledu aplikace ---------- */
+function showSheet(html){
+  var sheet=document.getElementById('flowSheet');if(!sheet)return null;
+  var fs=document.getElementById('flowSection');if(fs)fs.classList.add('overlay');
+  document.body.classList.add('rideOverlay');
+  sheet.className='flowSheet';
+  sheet.innerHTML=html;
+  return sheet;
+}
+function closeSheet(){
+  window.__lastFlowKey=null;
+  try{renderContracts();}catch(e){}
+  try{renderFlow();}catch(e){}
+}
+window.__ptProtoClose=closeSheet;
+
+function openSms(id,phase){
+  var c=(window.contractsCache||{})[id];if(!c)return;
+  var tel=telOf(c)||normPhone((document.getElementById('cPhone')||{}).value);
+  if(!tel){
+    var v=prompt('Zadejte telefon zákazníka pro SMS smlouvu:','');
+    if(v===null)return;tel=normPhone(v);
+    if(!tel){alert('Telefonní číslo není vyplněné.');return;}
+  }
+  rememberPhone(tel,'sms-smlouva');
+  c.phone=tel;c.customerPhone=tel;
+  var now=Date.now();
+  var patch={phone:tel,customerPhone:tel,updatedAt:now};
+  if(phase==='pre')patch.preSmsOpenedAt=now;
+  Object.keys(patch).forEach(function(k){c[k]=patch[k];});
+  contractsCache[id]=c;
+  try{localStorage.setItem('ptPreSms_'+id,String(now));}catch(e){}
+  var body=contractSmsText(c,phase==='final'?'final':'pre');
+  var go=function(){location.href='sms:'+tel+'?&body='+encodeURIComponent(body);};
+  var opened=false;var once=function(){if(opened)return;opened=true;go();};
+  try{db.ref('contracts/'+id).update(patch).then(once).catch(once);}catch(e){once();}
+  setTimeout(once,1500);
+}
+window.__ptProtoSms=openSms;
+
+/* ---------- 1) cesta k zakaznikovi: SMS smlouva (jediny SMS krok) ---------- */
+function preSmsSheet(id,title){
+  var c=(window.contractsCache||{})[id];if(!c)return;
+  var tel=telOf(c);
+  showSheet('<h2>'+esc2(title)+'</h2>'
+    +'<p>Smlouva <strong>'+esc2(c.orderCode||'')+'</strong><br>'
+    +'📍 '+esc2(c.from||'Varnsdorf')+'<br>🏁 '+esc2(c.to||'')+'</p>'
+    +'<p class="price">Konečná cena: '+esc2(c.price!=null?c.price+' Kč':'')+'</p>'
+    +(tel?'<p>📞 Telefon zákazníka: '+esc2(tel)+'</p>'
+         :'<p>U smlouvy chybí telefon – po klepnutí ho zadáte a uloží se.</p>')
+    +'<button type="button" class="btn-green mainBtn" onclick="__ptProtoSms(\''+id+'\',\'pre\')">📩 Odeslat smlouvu zákazníkovi PŘED jízdou</button>'
+    +'<button type="button" class="btn btn-dark callBtn" onclick="__ptProtoClose()">Pokračovat bez SMS</button>');
+}
+window.__ptProtoPreSheet=preSmsSheet;
+
+/* nova rucni smlouva / prijata objednavka: jakmile je smlouva ulozena
+   a SMS jeste neodesla, nabidnout odeslani pred jizdou (jednou). */
+var seenPre={};
+setInterval(function(){
+  try{
+    if(!window.currentUser)return;
+    var a=(typeof activeOrder==='function')?activeOrder():null;
+    if(!a||!a.c)return;
+    var c=a.c;
+    if(['confirmed','at_pickup'].indexOf(c.status)<0&&!((c.status==='new'||c.status==='nova')&&c.source==='ridic'))return;
+    if(c.preSmsOpenedAt||seenPre[a.id])return;
+    var ls=null;try{ls=localStorage.getItem('ptPreSms_'+a.id);}catch(e){}
+    if(ls){seenPre[a.id]=1;return;}
+    seenPre[a.id]=1;
+    preSmsSheet(a.id,'📩 Smlouva před jízdou');
+  }catch(e){}
+},1500);
+
+/* 2) "Zakaznik nalozen": BEZ SMS (zakaznik uz smlouvu ma z kroku 1).
+   Puvodni loadedOrder se nemeni, jen zapis GPS nakladky jako dosud. */
+
+/* ---------- 3) po vylozeni: elektronicka smlouva s GPS ---------- */
+function finalContract(id){
+  var c=(window.contractsCache||{})[id];if(!c)return;
+  var now=Date.now();
+  c.finalContractGeneratedAt=now;
+  var text=contractSmsText(c,'final');
+  try{localStorage.setItem('ptFinalContract_'+id,JSON.stringify({generatedAt:now,text:text,orderCode:c.orderCode||''}));}catch(e){}
+  try{db.ref('contracts/'+id).update({finalContractGeneratedAt:now,finalContractText:text,updatedAt:now}).catch(function(){});}catch(e){}
+  var pg=gpsText(c.pickupLat,c.pickupLng)||String(c.pickupGps||'');
+  var dg=gpsText(c.dropoffLat,c.dropoffLng)||String(c.dropoffGps||'');
+  showSheet('<h2>✅ Jízda ukončena</h2>'
+    +'<p>Elektronická smlouva <strong>'+esc2(c.orderCode||'')+'</strong> je dogenerovaná a uložená.<br>'
+    +'📍 GPS nakládky: '+esc2(pg||'—')+'<br>'
+    +'🏁 GPS vykládky: '+esc2(dg||'doplňuje se na pozadí…')+'</p>'
+    +'<p class="price">Konečná cena: '+esc2(c.price!=null?c.price+' Kč':'')+'</p>'
+    +(typeof printContract==='function'?'<button type="button" class="btn-green mainBtn" onclick="printContract(\''+id+'\')">🖨️ Tisk / PDF smlouvy</button>':'')
+    +'<button type="button" class="btn btn-blue callBtn" onclick="__ptProtoDownload(\''+id+'\')">💾 Uložit smlouvu (soubor pro PC)</button>'
+    +'<button type="button" class="btn btn-dark callBtn" onclick="__ptProtoClose()">Zavřít</button>');
+}
+function downloadContract(id){
+  var c=(window.contractsCache||{})[id];if(!c)return;
+  var text=c.finalContractText||contractSmsText(c,'final');
+  var blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='smlouva-'+(c.orderCode||id)+'.txt';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+window.__ptProtoDownload=downloadContract;
+window.__ptProtoFinal=finalContract;
+var origFinish=window.finishOrder;
+if(typeof origFinish==='function'&&!window.__ptProtoFinish){
+  window.__ptProtoFinish=true;
+  window.finishOrder=function(id){
+    var r=origFinish.apply(this,arguments);
+    /* GPS vykladky se v zive verzi doplnuje na pozadi; finalni smlouvu
+       ukazeme hned a GPS v ni po chvili prekreslime, az dorazi. */
+    setTimeout(function(){finalContract(id);},0);
+    setTimeout(function(){
+      var c=(window.contractsCache||{})[id];
+      if(c&&c.status==='done')finalContract(id);
+    },4000);
+    return r;
+  };
+}
+})();
+
+</script>
+</body>
+</html>
