@@ -116,8 +116,14 @@ document.getElementById('stateToggleBtn').addEventListener('click',function(){un
 
 setInterval(function(){if(!currentUser||currentOnline===null)return;var now=Date.now();db.ref('driver_status').update({lastSeen:now,updatedAt:now}).catch(function(){});db.ref('presence/driver').update({lastSeen:now,heartbeat:now}).catch(function(){});},60000);
 function unlockSound(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}}
-function beep(){unlockSound();if(!audioCtx)return;[0,0.35,0.7].forEach(function(delay){var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=880;g.gain.value=0.25;o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+0.25);});}
-function updateWakeText(t){var e=$('wakeText');if(e)e.textContent=t;}function requestWakeLock(){wakeLockWanted=true;if(!('wakeLock' in navigator)){updateWakeText('⚠️ Tento prohlížeč WakeLock nepodporuje. Nech aplikaci otevřenou a vypni úsporu baterie podle návodu.');return;}if(wakeLock||wakeLockRequesting||document.visibilityState!=='visible')return;wakeLockRequesting=true;navigator.wakeLock.request('screen').then(function(lock){wakeLockRequesting=false;if(!wakeLockWanted){lock.release();return;}wakeLock=lock;updateWakeText('🔆 WakeLock je aktivní: obrazovka se po celou dobu ONLINE nebude uspávat.');lock.addEventListener('release',function(){if(wakeLock===lock)wakeLock=null;if(wakeLockWanted){updateWakeText('WakeLock byl uvolněn, automaticky ho obnovuji…');setTimeout(function(){if(wakeLockWanted&&document.visibilityState==='visible')requestWakeLock();},1000);}});}).catch(function(e){wakeLockRequesting=false;updateWakeText('⚠️ WakeLock se nepodařilo zapnout ('+(e&&e.message?e.message:e)+'). Nech aplikaci otevřenou a zkontroluj úsporu baterie podle návodu.');});}function releaseWakeLock(){wakeLockWanted=false;if(wakeLock){var l=wakeLock;wakeLock=null;try{l.release();}catch(e){}}updateWakeText('WakeLock je vypnutý. Zapne se automaticky při ONLINE.');}function stopSiren(){if(sirenTimer){clearInterval(sirenTimer);sirenTimer=null;}if(sirenVibrateTimer){clearInterval(sirenVibrateTimer);sirenVibrateTimer=null;}if(sirenTimeout){clearTimeout(sirenTimeout);sirenTimeout=null;}if(sirenOsc){try{sirenOsc.stop();}catch(e){}try{sirenOsc.disconnect();}catch(e){}sirenOsc=null;}if(sirenGain){try{sirenGain.disconnect();}catch(e){}sirenGain=null;}sirenTest=false;if(navigator.vibrate)navigator.vibrate(0);}function startSiren(testMs){unlockSound();if(!audioCtx)return;if(sirenOsc){if(testMs&&!sirenTest)return;stopSiren();}sirenTest=!!testMs;try{sirenOsc=audioCtx.createOscillator();sirenGain=audioCtx.createGain();sirenOsc.type='square';sirenOsc.frequency.setValueAtTime(660,audioCtx.currentTime);sirenGain.gain.setValueAtTime(0.0001,audioCtx.currentTime);sirenGain.gain.exponentialRampToValueAtTime(0.9,audioCtx.currentTime+0.05);sirenOsc.connect(sirenGain);sirenGain.connect(audioCtx.destination);sirenOsc.start();}catch(e){sirenOsc=null;sirenGain=null;return;}var high=false;sirenTimer=setInterval(function(){high=!high;if(sirenOsc&&audioCtx)sirenOsc.frequency.setValueAtTime(high?990:660,audioCtx.currentTime);},350);if(navigator.vibrate){navigator.vibrate([400,150,400,150,600]);sirenVibrateTimer=setInterval(function(){navigator.vibrate([400,150,400,150,600]);},1700);}if(testMs)sirenTimeout=setTimeout(function(){if(sirenTest)stopSiren();},testMs);}$('testSoundBtn').addEventListener('click',function(){if(sirenOsc&&sirenTest)stopSiren();else if(!sirenOsc)startSiren(3200);});document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){unlockSound();if(wakeLockWanted)requestWakeLock();}});window.addEventListener('pageshow',function(){if(wakeLockWanted)requestWakeLock();});window.addEventListener('focus',function(){if(wakeLockWanted)requestWakeLock();});document.addEventListener('click',function(){if(wakeLockWanted)requestWakeLock();});function updateDriveBtn(){var b=$('driveBtn');if(!b)return;b.classList.toggle('on',!!currentOnline);b.textContent=currentOnline?'🚗 Režim jízdy je zapnutý – znovu aktivovat':'🚗 Zapnout režim jízdy';}setInterval(function(){if(wakeLockWanted&&!wakeLock&&document.visibilityState==='visible')requestWakeLock();},15000);$('driveBtn').addEventListener('click',function(){unlockSound();requestWakeLock();startGps();try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}if(!currentOnline){setState(true);}else{updateDriveBtn();}var t=$('driveText');if(t)t.textContent='Režim jízdy se zapíná: ONLINE, WakeLock, zvuk i GPS. Obrazovka má zůstat zapnutá, dokud jsi ONLINE.';});$('soundBtn').addEventListener('click',function(){unlockSound();startSiren(3200);if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();$('gpsText').textContent='Zvuk nové objednávky je povolený.';});
+function beep(){unlockSound();if(!audioCtx)return;[0,0.35,0.7].forEach(function(delay){var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=784;g.gain.value=0.10;o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+0.25);});}
+function updateWakeText(t){var e=$('wakeText');if(e)e.textContent=t;}function requestWakeLock(){wakeLockWanted=true;if(!('wakeLock' in navigator)){updateWakeText('⚠️ Tento prohlížeč WakeLock nepodporuje. Nech aplikaci otevřenou a vypni úsporu baterie podle návodu.');return;}if(wakeLock||wakeLockRequesting||document.visibilityState!=='visible')return;wakeLockRequesting=true;navigator.wakeLock.request('screen').then(function(lock){wakeLockRequesting=false;if(!wakeLockWanted){lock.release();return;}wakeLock=lock;updateWakeText('🔆 WakeLock je aktivní: obrazovka se po celou dobu ONLINE nebude uspávat.');lock.addEventListener('release',function(){if(wakeLock===lock)wakeLock=null;if(wakeLockWanted){updateWakeText('WakeLock byl uvolněn, automaticky ho obnovuji…');setTimeout(function(){if(wakeLockWanted&&document.visibilityState==='visible')requestWakeLock();},1000);}});}).catch(function(e){wakeLockRequesting=false;updateWakeText('⚠️ WakeLock se nepodařilo zapnout ('+(e&&e.message?e.message:e)+'). Nech aplikaci otevřenou a zkontroluj úsporu baterie podle návodu.');});}function releaseWakeLock(){wakeLockWanted=false;if(wakeLock){var l=wakeLock;wakeLock=null;try{l.release();}catch(e){}}updateWakeText('WakeLock je vypnutý. Zapne se automaticky při ONLINE.');}var sirenGeneration=0;
+function stopSiren(){sirenGeneration++;if(sirenTimer){clearInterval(sirenTimer);sirenTimer=null;}if(sirenVibrateTimer){clearInterval(sirenVibrateTimer);sirenVibrateTimer=null;}if(sirenTimeout){clearTimeout(sirenTimeout);sirenTimeout=null;}if(sirenOsc){try{sirenOsc.stop();}catch(e){}try{sirenOsc.disconnect();}catch(e){}sirenOsc=null;}if(sirenGain){try{sirenGain.gain.cancelScheduledValues(audioCtx?audioCtx.currentTime:0);sirenGain.gain.value=0;}catch(e){}try{sirenGain.disconnect();}catch(e){}sirenGain=null;}sirenTest=false;if(navigator.vibrate)navigator.vibrate(0);try{if(window.AndroidOrder&&AndroidOrder.cancelNewOrder)AndroidOrder.cancelNewOrder();}catch(e){}}
+/* Normalni upozorneni na novou objednavku: jemny dvojton jako zvonek,
+   ticha hlasitost (gain 0,12), kratke pipnuti kazde 2,6 s, zadna sirena.
+   Vypne se pri prijeti/odmitnuti (stopSiren) a samo nejpozdeji za 60 s. */
+function startSiren(testMs){unlockSound();if(!audioCtx)return;if(sirenTimer){if(testMs&&!sirenTest)return;stopSiren();}sirenTest=!!testMs;var gen=++sirenGeneration;function chime(){if(gen!==sirenGeneration||!audioCtx)return;[784,988].forEach(function(freq,i){try{var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;var t=audioCtx.currentTime+i*0.22;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.12,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+0.20);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+0.22);}catch(e){}});if(navigator.vibrate)navigator.vibrate([180,90,180]);}chime();sirenTimer=setInterval(chime,2600);sirenTimeout=setTimeout(function(){if(gen===sirenGeneration)stopSiren();},testMs||60000);}
+$('testSoundBtn').addEventListener('click',function(){if(sirenTimer&&sirenTest)stopSiren();else if(!sirenTimer)startSiren(3200);});document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){unlockSound();if(wakeLockWanted)requestWakeLock();}});window.addEventListener('pageshow',function(){if(wakeLockWanted)requestWakeLock();});window.addEventListener('focus',function(){if(wakeLockWanted)requestWakeLock();});document.addEventListener('click',function(){if(wakeLockWanted)requestWakeLock();});function updateDriveBtn(){var b=$('driveBtn');if(!b)return;b.classList.toggle('on',!!currentOnline);b.textContent=currentOnline?'🚗 Režim jízdy je zapnutý – znovu aktivovat':'🚗 Zapnout režim jízdy';}setInterval(function(){if(wakeLockWanted&&!wakeLock&&document.visibilityState==='visible')requestWakeLock();},15000);$('driveBtn').addEventListener('click',function(){unlockSound();requestWakeLock();startGps();try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}if(!currentOnline){setState(true);}else{updateDriveBtn();}var t=$('driveText');if(t)t.textContent='Režim jízdy se zapíná: ONLINE, WakeLock, zvuk i GPS. Obrazovka má zůstat zapnutá, dokud jsi ONLINE.';});$('soundBtn').addEventListener('click',function(){unlockSound();startSiren(3200);if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();$('gpsText').textContent='Zvuk nové objednávky je povolený.';});
 document.addEventListener('click',unlockSound);
 function confirmedTokens(){return Object.keys(contractsCache).map(function(id){return contractsCache[id];}).filter(function(c){return c&&['confirmed','at_pickup','onboard','arrived'].indexOf(c.status)>=0&&c.trackingToken&&(!c.createdAt||Date.now()-c.createdAt<24*60*60*1000);}).map(function(c){return c.trackingToken;});}
 function writeLocation(loc){if(!currentUser)return;var now=Date.now();if(now-lastGpsWrite<5000)return;lastGpsWrite=now;db.ref('driver_location').set(loc).catch(function(){});confirmedTokens().forEach(function(token){db.ref('order_tracking/'+token).update({location:loc,updatedAt:now}).catch(function(){});});}
@@ -1430,6 +1436,154 @@ if(typeof origFinish==='function'&&!window.__ptProtoFinish){
     return r;
   };
 }
+})();
+
+</script>
+<script>
+/* PT-OPRAVA-ALARM-SMS 25.12.2026
+   1) Alarm: normalni jemny ton (nahrada sireny je primo v hlavnim skriptu),
+      vypne se hned pri klepnuti na Prijmout/Odmitnout.
+   2) SMS smlouva: po prijeti objednavky se posle AUTOMATICKY na pozadi
+      pres AndroidSms (APK 1.4), zadne menu Zprav, aplikace zustava.
+      Automatika je zapnuta, kdyz je most k dispozici (David schvalil);
+      vypnout jde jen vedome pres __ptSetAutoSms(false).
+   3) Proti zaseknuti: kazde cekani ma casovy limit a velke tlacitko
+      Pokracovat; rucni SMS menu se otevre jen po vedomem klepnuti. */
+(function(){
+'use strict';
+var LS_AUTO='ptAutomaticContractSmsEnabled';
+var LS_RETURN='ptSmsReturnState';
+var pending={}; /* id -> timeout */
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});}
+function sheet(html){
+  var sh=document.getElementById('flowSheet');if(!sh)return;
+  var fs=document.getElementById('flowSection');if(fs)fs.classList.add('overlay');
+  document.body.classList.add('rideOverlay');
+  sh.className='flowSheet';sh.innerHTML=html;
+}
+function autoEnabled(){
+  if(!(window.AndroidSms&&AndroidSms.sendContractSms))return false;
+  try{return localStorage.getItem(LS_AUTO)!=='0';}catch(e){return true;}
+}
+window.__ptSetAutoSms=function(on){
+  try{localStorage.setItem(LS_AUTO,on?'1':'0');}catch(e){}
+  if(on&&window.AndroidSms&&AndroidSms.requestPermissions)AndroidSms.requestPermissions();
+};
+function telOf(c){
+  if(window.__ptProto&&__ptProto.telOf)return __ptProto.telOf(c);
+  return String((c&&(c.phone||c.customerPhone))||'').replace(/[^+0-9]/g,'');
+}
+function continueBtn(id,label){
+  return '<button type="button" class="btn-green mainBtn" onclick="__ptSmsContinue(\''+id+'\')">'+(label||'▶️ Pokračovat: cesta k zákazníkovi')+'</button>';
+}
+window.__ptSmsContinue=function(id){
+  if(pending[id]){clearTimeout(pending[id]);delete pending[id];}
+  try{localStorage.removeItem(LS_RETURN);}catch(e){}
+  window.__lastFlowKey=null;
+  try{renderContracts();}catch(e){}
+  try{renderFlow();}catch(e){}
+};
+window.__ptSmsManual=function(id){
+  if(pending[id]){clearTimeout(pending[id]);delete pending[id];}
+  try{localStorage.setItem(LS_RETURN,JSON.stringify({id:id,at:Date.now()}));}catch(e){}
+  var orig=window.__ptProtoSmsOriginal;
+  if(typeof orig==='function')orig(id,'pre');
+};
+function showSent(id){
+  var c=(window.contractsCache||{})[id]||{};
+  sheet('<h2>✅ SMS smlouva odeslána</h2>'
+    +'<p>Smlouva <strong>'+esc(c.orderCode||'')+'</strong> odešla zákazníkovi na pozadí.<br>Zůstáváte v aplikaci Řidič.</p>'
+    +'<p class="price">Konečná cena: '+esc(c.price!=null?c.price+' Kč':'')+'</p>'
+    +continueBtn(id));
+}
+function showProblem(id,state){
+  var c=(window.contractsCache||{})[id]||{};
+  sheet('<h2>⚠️ SMS se zatím nepodařilo odeslat</h2>'
+    +'<p>Smlouva <strong>'+esc(c.orderCode||'')+'</strong> ('+esc(state||'chyba')+').<br>'
+    +'Aplikace běží dál – můžete pokračovat v jízdě, nebo SMS poslat ručně.</p>'
+    +continueBtn(id)
+    +'<button type="button" class="btn btn-dark callBtn" onclick="__ptSmsManual(\''+id+'\')">📩 Odeslat ručně přes Zprávy</button>');
+}
+/* Vysledek z Androidu (APK vola window.__ptSmsResult). */
+var prevResult=window.__ptSmsResult;
+window.__ptSmsResult=function(key,state,resultCode,part,parts){
+  if(typeof prevResult==='function')try{prevResult(key,state,resultCode,part,parts);}catch(e){}
+  var id=String(key||'').replace(/^contract-/,'');
+  if(pending[id]){clearTimeout(pending[id]);delete pending[id];}
+  if(state==='queued'||state==='sent'||state==='delivered'||state==='already_sent'){
+    try{localStorage.setItem('ptPreSms_'+id,String(Date.now()));}catch(e){}
+    showSent(id);
+  }else if(state==='error'||state==='permission_denied'||state==='invalid'||state==='untrusted_page'){
+    showProblem(id,state);
+  }
+};
+function sendAuto(id){
+  var c=(window.contractsCache||{})[id];if(!c)return false;
+  var tel=telOf(c);
+  var text=(window.__ptProto&&__ptProto.contractSmsText)?__ptProto.contractSmsText(c,'pre'):'';
+  if(!autoEnabled()||!tel||!text)return false;
+  if(pending[id])return true; /* uz se posila, druhe klepnuti nic nedela */
+  try{localStorage.setItem('ptPreSms_'+id,String(Date.now()));}catch(e){}
+  sheet('<h2>📩 Odesílám SMS smlouvu…</h2>'
+    +'<p>Na pozadí, zůstáváte v aplikaci Řidič.</p>'
+    +continueBtn(id,'▶️ Pokračovat v jízdě'));
+  /* Pojistka proti zaseknuti: kdyz Android do 10 s neodpovi,
+     ukazeme pokracovani i rucni zalohu, tok se nezasekne. */
+  pending[id]=setTimeout(function(){delete pending[id];showProblem(id,'bez odpovědi');},10000);
+  try{
+    AndroidSms.sendContractSms('contract-'+id,tel,text);
+  }catch(e){
+    clearTimeout(pending[id]);delete pending[id];
+    showProblem(id,'chyba mostu');
+  }
+  return true;
+}
+window.__ptSendAutoSms=sendAuto;
+/* Hlavni vstup: nahradi puvodni __ptProtoSms (tlacitko Odeslat smlouvu). */
+if(typeof window.__ptProtoSms==='function'&&!window.__ptProtoSmsOriginal){
+  window.__ptProtoSmsOriginal=window.__ptProtoSms;
+  window.__ptProtoSms=function(id,phase){
+    if(phase!=='final'&&sendAuto(id))return;
+    window.__ptSmsManual(id);
+  };
+}
+/* Po prijeti: misto okna s tlacitkem poslat SMS rovnou na pozadi.
+   Bez telefonu / bez mostu zustava puvodni okno (cislo se zada rucne). */
+if(typeof window.__ptProtoPreSheet==='function'&&!window.__ptProtoPreSheetOriginal){
+  window.__ptProtoPreSheetOriginal=window.__ptProtoPreSheet;
+  window.__ptProtoPreSheet=function(id,title){
+    var c=(window.contractsCache||{})[id];
+    if(c&&telOf(c)&&sendAuto(id))return;
+    window.__ptProtoPreSheetOriginal(id,title);
+  };
+}
+/* Alarm vypnout HNED pri klepnuti na Prijmout/Odmitnout/Nalozen/Vylozen,
+   jeste pred zapisem do Firebase (kdyby zapis trval, zvuk uz nehraje). */
+document.addEventListener('click',function(ev){
+  var btn=ev.target&&ev.target.closest?ev.target.closest('[data-action]'):null;
+  if(!btn)return;
+  var a=btn.getAttribute('data-action');
+  if(a==='accept'||a==='reject'||a==='loaded'||a==='finish'){
+    try{if(typeof stopSiren==='function')stopSiren();}catch(e){}
+    try{if(window.AndroidOrder&&AndroidOrder.cancelNewOrder)AndroidOrder.cancelNewOrder();}catch(e){}
+  }
+},true);
+/* Navrat z rucniho SMS menu: obnovit tok jizdy. */
+function restoreAfterSms(){
+  var raw=null;try{raw=localStorage.getItem(LS_RETURN);}catch(e){}
+  if(!raw)return;
+  var st=null;try{st=JSON.parse(raw);}catch(e){}
+  if(!st||!st.id||Date.now()-(st.at||0)>30*60*1000)return;
+  var c=(window.contractsCache||{})[st.id];
+  if(!c)return;
+  try{localStorage.removeItem(LS_RETURN);}catch(e){}
+  sheet('<h2>👋 Vítejte zpět v Řidiči</h2>'
+    +'<p>Smlouva <strong>'+esc(c.orderCode||'')+'</strong><br>📍 '+esc(c.from||'Varnsdorf')+'<br>🏁 '+esc(c.to||'')+'</p>'
+    +'<p class="price">Konečná cena: '+esc(c.price!=null?c.price+' Kč':'')+'</p>'
+    +continueBtn(st.id,'▶️ Pokračovat v jízdě'));
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(restoreAfterSms,300);});
+window.addEventListener('pageshow',function(){setTimeout(restoreAfterSms,300);});
 })();
 
 </script>
