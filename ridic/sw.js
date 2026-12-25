@@ -1,6 +1,6 @@
 // Service worker PWA „Řidič Partners Taxi“.
 // Cachuje jen vlastní statické soubory aplikace. Data z Firebase se nikdy necachují.
-var CACHE_NAME = "ridic-partners-taxi-v9-20261225-sms-jednou";
+var CACHE_NAME = "ridic-partners-taxi-v10-20261225-sms-opravneni";
 var APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", function (event) {

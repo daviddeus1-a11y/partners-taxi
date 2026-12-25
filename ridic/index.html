@@ -1719,5 +1719,42 @@ document.addEventListener('visibilitychange',function(){
 });
 })();
 </script>
+<script>
+/* PT-OPRAVA-SMS-OPRAVNENI 25.12.2026 (1.6)
+   David: SMS opravneni v telefonu zapnute, ale stejne to nejde.
+   1) Web uz NEZADA opravneni sam od sebe (rusilo dialog APK);
+      zada jen APK pri startu, web ukazuje stav a tlacitko.
+   2) Viditelna diagnostika: most APK ano/ne, SEND_SMS ano/ne, verze.
+      Kdyz most chybi, otevrel se web/prohlizec, ne aplikace APK -
+      opravneni v Nastaveni pak nema na co pusobit.
+   3) Automatika se pri startu znovu zapne (kdyby byla vypnuta v
+      localStorage, SMS by sla jen rucne pres menu Zprav).
+   SMS jen jednou pred jizdou, po vylozeni zadna (vrstva 1.5 plati). */
+(function(){
+'use strict';
+try{localStorage.setItem('ptAutomaticContractSmsEnabled','1');}catch(e){}
+function bridge(){return !!(window.AndroidSms&&AndroidSms.sendContractSms);}
+function perm(){try{return !!(bridge()&&AndroidSms.hasSendPermission());}catch(e){return false;}}
+function diag(){
+  if(!bridge())return 'most APK chybí – otevřete aplikaci Řidič z ikony v telefonu, ne z prohlížeče';
+  try{if(AndroidSms.diagnostics)return AndroidSms.diagnostics();}catch(e){}
+  return 'starší verze APK (bez diagnostiky), SEND_SMS='+perm();
+}
+window.__ptSmsDiag=function(){alert('SMS diagnostika:\n'+diag());};
+function banner(){
+  var old=document.getElementById('ptSmsBanner');if(old)old.remove();
+  if(bridge()&&perm())return; /* vse ok, nic neukazovat */
+  var d=document.createElement('div');d.id='ptSmsBanner';
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7a1f1f;color:#fff;padding:14px;border-radius:12px;font-size:17px;line-height:1.35';
+  d.innerHTML='<strong>📩 Automatická SMS smlouva nepojede:</strong><br>'+diag()
+    +'<br><button type="button" onclick="__ptRequestSmsPermission&&__ptRequestSmsPermission()" style="margin-top:10px;padding:12px 18px;font-size:17px;border-radius:10px;border:0">✅ Povolit odesílání SMS</button> '
+    +'<button type="button" onclick="document.getElementById(\'ptSmsBanner\').remove()" style="margin-top:10px;padding:12px 18px;font-size:17px;border-radius:10px;border:0">Zavřít</button>';
+  document.body.appendChild(d);
+}
+setTimeout(banner,1200);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(banner,600);});
+})();
+</script>
+
 </body>
 </html>
