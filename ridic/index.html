@@ -1587,5 +1587,137 @@ window.addEventListener('pageshow',function(){setTimeout(restoreAfterSms,300);})
 })();
 
 </script>
+<script>
+/* PT-OPRAVA-SMS-JEDNOU 25.12.2026 (po testu 1.4)
+   David: zvuk ok, aplikace najednou nema pristup k SMS a po vylozeni
+   to chce odeslat SMS znovu.
+   Pricina: stare vrstvy (20.12.) po vylozeni nastavuji __pendingSmsId
+   a ensureSmsButton() pri kazdem renderu znovu vnucuje tlacitko
+   "Odeslat smlouvu zakaznikovi" - prebiji finalni smlouvu bez SMS.
+   Oprava (posledni vrstva, ma prednost):
+   1) SMS jen JEDNOU pred jizdou (cesta k zakaznikovi). Po vylozeni
+      zadna SMS, zadne tlacitko SMS, jen finalni smlouva s GPS.
+   2) Odeslani SMS u ukoncene jizdy je tvrde zablokovane.
+   3) Opravneni SEND_SMS se vyzada hned pri startu aplikace (ne az
+      pri odesilani) a stav se hlida; kdyz chybi, ukaze se velke
+      tlacitko Povolit SMS + navod do Nastaveni. */
+(function(){
+'use strict';
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});}
+function sheet(html){
+  var sh=document.getElementById('flowSheet');if(!sh)return;
+  var fs=document.getElementById('flowSection');if(fs)fs.classList.add('overlay');
+  document.body.classList.add('rideOverlay');
+  sh.className='flowSheet';sh.innerHTML=html;
+}
+
+/* --- 1) Po vylozeni ZADNA SMS: zrusit stare vnucovani tlacitka --- */
+window.ensureSmsButton=function(){ window.__pendingSmsId=null; };
+window.sendPendingSms=function(){ window.__pendingSmsId=null; };
+try{ window.__pendingSmsId=null; }catch(e){}
+
+/* Tvrda pojistka: SMS smlouva nikdy u ukoncene jizdy. */
+var origSendSmsContract=window.sendSmsContract;
+window.sendSmsContract=function(id){
+  var c=(window.contractsCache||{})[id];
+  if(c&&c.status==='done'){
+    if(typeof window.__ptProtoFinal==='function')window.__ptProtoFinal(id);
+    return;
+  }
+  if(typeof origSendSmsContract==='function')return origSendSmsContract.apply(this,arguments);
+};
+var origProtoSms=window.__ptProtoSms;
+if(typeof origProtoSms==='function'){
+  window.__ptProtoSms=function(id,phase){
+    var c=(window.contractsCache||{})[id];
+    if(phase==='final'||(c&&c.status==='done')){
+      if(typeof window.__ptProtoFinal==='function')window.__ptProtoFinal(id);
+      return;
+    }
+    return origProtoSms.apply(this,arguments);
+  };
+}
+var origManual=window.__ptSmsManual;
+if(typeof origManual==='function'){
+  window.__ptSmsManual=function(id){
+    var c=(window.contractsCache||{})[id];
+    if(c&&c.status==='done')return;
+    return origManual.apply(this,arguments);
+  };
+}
+
+/* --- 2) SMS pred jizdou jen jednou, neuspesny pokus neblokuje opakovani ---
+   Puvodni sendAuto nastavoval ptPreSms_ PRED odeslanim, takze pri chybe
+   opravneni uz slo SMS poslat jen rucne a po vylozeni ji stare vrstvy
+   nabizely znovu. Tady: znacka "odeslano" az po queued/sent/delivered,
+   pri chybe se znacka maze a zustava velke tlacitko zkusit znovu. */
+var sentOnce={};
+var origResult=window.__ptSmsResult;
+window.__ptSmsResult=function(key,state,resultCode,part,parts){
+  var id=String(key||'').replace(/^contract-/,'');
+  if(state==='queued'||state==='sent'||state==='delivered'||state==='already_sent'){
+    sentOnce[id]=1;
+    try{localStorage.setItem('ptPreSms_'+id,String(Date.now()));}catch(e){}
+  }else if(state==='error'||state==='permission_denied'||state==='invalid'||state==='untrusted_page'){
+    delete sentOnce[id];
+    try{localStorage.removeItem('ptPreSms_'+id);}catch(e){}
+    if(state==='permission_denied')setTimeout(function(){showPermissionHelp(id);},50);
+  }
+  if(typeof origResult==='function')return origResult.apply(this,arguments);
+};
+var origSendAuto=window.__ptSendAutoSms;
+if(typeof origSendAuto==='function'){
+  window.__ptSendAutoSms=function(id){
+    var c=(window.contractsCache||{})[id];
+    if(c&&c.status==='done')return true; /* po vylozeni nic */
+    var already=false;
+    try{already=!!localStorage.getItem('ptPreSms_'+id);}catch(e){}
+    if(sentOnce[id]||already)return true; /* uz odeslano, podruhe ne */
+    return origSendAuto.apply(this,arguments);
+  };
+}
+
+/* --- 3) Opravneni SMS hned pri startu a hlidani stavu --- */
+function hasPerm(){
+  try{return !!(window.AndroidSms&&AndroidSms.hasSendPermission&&AndroidSms.hasSendPermission());}
+  catch(e){return false;}
+}
+function bridge(){return !!(window.AndroidSms&&AndroidSms.sendContractSms);}
+window.__ptRequestSmsPermission=function(){
+  try{if(window.AndroidSms&&AndroidSms.requestPermissions)AndroidSms.requestPermissions();}catch(e){}
+  setTimeout(checkPermission,1500);
+};
+function showPermissionHelp(id){
+  sheet('<h2>📩 Aplikace nemá povolené SMS</h2>'
+    +'<p>Bez povolení <strong>Odesílat SMS</strong> smlouva před jízdou sama neodejde.<br>'
+    +'Klepněte na velké tlačítko a povolte SMS. Když se okno neukáže, jděte do '
+    +'<strong>Nastavení → Aplikace → Řidič Partners Taxi → Oprávnění → SMS → Povolit</strong>.</p>'
+    +'<button type="button" class="btn-green mainBtn" onclick="__ptRequestSmsPermission()">✅ Povolit odesílání SMS</button>'
+    +(id?'<button type="button" class="btn btn-dark callBtn" onclick="__ptSmsContinue(\''+id+'\')">▶️ Pokračovat v jízdě bez SMS</button>'
+        :'<button type="button" class="btn btn-dark callBtn" onclick="__ptProtoClose()">Zavřít</button>'));
+}
+window.__ptSmsPermission=function(granted){
+  if(granted){try{localStorage.setItem('ptSmsPermissionOk','1');}catch(e){}}
+};
+var askedAtStart=false;
+function checkPermission(){
+  if(!bridge())return;
+  if(hasPerm()){try{localStorage.setItem('ptSmsPermissionOk','1');}catch(e){}return;}
+  if(!askedAtStart){
+    askedAtStart=true;
+    window.__ptRequestSmsPermission();
+    return;
+  }
+  /* Opravneni stale chybi (odmitnuto / odebrano systemem): ukazat pomoc,
+     ale neprebijet probihajici jizdu - jen kdyz neni aktivni tok. */
+  var a=null;try{a=(typeof activeOrder==='function')?activeOrder():null;}catch(e){}
+  if(!a)showPermissionHelp(null);
+}
+setTimeout(checkPermission,800);
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden)setTimeout(checkPermission,500);
+});
+})();
+</script>
 </body>
 </html>
