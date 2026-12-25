@@ -83,7 +83,7 @@ html,body{overflow-x:hidden;max-width:100%}img,iframe,video{max-width:100%}.guid
 <label>Zákazník (automaticky)</label><div id="cCustomer" class="readonlyBox">Načítám číslo smlouvy…</div><button id="routeBtn" class="routeBtn" type="button">🗺️ Vybrat trasu / ceník</button><div id="routeBox" class="hidden"></div>
 <!-- telefon se nezadává, SMS se otevře bez čísla -->
 <!-- odkud je vždy Varnsdorf podle vybrané trasy -->
-<label>Telefon zákazníka (pro SMS smlouvu)</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="např. 777 123 456"><input id="cTo" type="hidden">
+<label>Telefon zákazníka (pro SMS smlouvu)</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="např. 777 123 456"><button id="ptLastCallBtn" type="button" style="display:block;width:100%;margin:8px 0 4px;padding:14px;border:2px solid #22c55e;border-radius:12px;background:#052e16;color:#fff;font-size:17px;font-weight:700">📞 Číslo z posledního příchozího hovoru</button><div id="ptLastCallMsg" class="msg" role="status"></div><input id="cTo" type="hidden">
 <!-- datum a čas se doplní automaticky při uložení -->
 <label>Cena (automaticky podle trasy)</label><div id="cPriceView" class="readonlyBox priceBox">Nejdřív vyberte trasu</div>
 <label>Poznámka</label><textarea id="cNote" rows="2"></textarea>
@@ -1292,11 +1292,13 @@ if(typeof document==='undefined'||!document.body)return;
 
 /* ---------- 4) telefon automaticky z hovoru / SMS ---------- */
 var LS_PHONE='ptLastCustomerPhone';
-function rememberPhone(number,source){
+function rememberPhone(number,source,when){
   var tel=normPhone(number);if(!tel)return '';
-  try{localStorage.setItem(LS_PHONE,JSON.stringify({phone:tel,source:source||'',at:Date.now()}));}catch(e){}
+  /* Cislo se NIKAM neuklada (25.12.2026: testovaci cislo se drzelo
+     v localStorage bez expirace a vracelo se do formulare). */
+  try{localStorage.removeItem(LS_PHONE);}catch(e){}
   var input=document.getElementById('cPhone');
-  if(input&&!input.value){input.value=tel;}
+  if(input){input.value=tel;input.dispatchEvent(new Event('input',{bubbles:true}));}
   /* doplnit i k aktivni smlouve, pokud u ni telefon chybi */
   try{
     var a=(typeof activeOrder==='function')?activeOrder():null;
@@ -1307,14 +1309,57 @@ function rememberPhone(number,source){
   }catch(e){}
   return tel;
 }
-window.__ptLastCall=function(number){rememberPhone(number,'hovor');};
-window.__ptLastSms=function(number){rememberPhone(number,'sms');};
+var lastCallTimer=null,lastCallPermDenied=false;
+function lastCallBtn(){return document.getElementById('ptLastCallBtn');}
+function lastCallMsg(t,ok){var m=document.getElementById('ptLastCallMsg');if(m){m.textContent=t;m.style.color=ok?'#4ade80':'#f87171';m.style.fontWeight='700';}}
+function lastCallReset(label){var b=lastCallBtn();if(b){b.disabled=false;b.textContent=label||'📞 Číslo z posledního příchozího hovoru';}if(lastCallTimer){clearTimeout(lastCallTimer);lastCallTimer=null;}}
+function onLastCall(number,when){
+  var tel=rememberPhone(number,'hovor',when);
+  if(!tel){window.__ptLastCallError('Poslední příchozí hovor nemá viditelné číslo.');return;}
+  lastCallPermDenied=false;lastCallReset();
+  lastCallMsg('✓ Vyplněno číslo z posledního příchozího hovoru'+(when?' ('+when+')':'')+': '+tel,true);
+}
+function onLastCallError(reason){
+  lastCallReset();
+  var r=String(reason||'Číslo z hovoru se nepodařilo načíst.');
+  if(/opravn|povolen|permission/i.test(r)){
+    lastCallPermDenied=true;
+    lastCallMsg('⚠️ '+r+' Povolte: Nastavení → Aplikace → Řidič Partners Taxi → Oprávnění → Historie volání (Protokol hovorů) → Povolit. Když to nejde, v téže obrazovce aplikace klepněte na ⋮ → Povolit omezená nastavení. Pak se vraťte a klepněte na tlačítko znovu.',false);
+  }else lastCallMsg('⚠️ '+r,false);
+}
+/* defineProperty: stara Android injekce (APK <=1.6) pri kazdem onResume
+   prepisovala __ptLastCall verzi, ktera cislo nevyplnila. Neprepisovatelne. */
+try{Object.defineProperty(window,'__ptLastCall',{value:onLastCall,writable:false,configurable:false});}
+catch(e){window.__ptLastCall=onLastCall;}
+try{Object.defineProperty(window,'__ptLastCallError',{value:onLastCallError,writable:false,configurable:false});}
+catch(e){window.__ptLastCallError=onLastCallError;}
+window.__ptLastSms=function(number,when){rememberPhone(number,'sms',when);};
 try{
+  /* Jednorazovy uklid: smazat driv ulozene cislo a vycistit pole,
+     pokud v nem je prave to ulozene (testovaci) cislo. */
   var saved=JSON.parse(localStorage.getItem(LS_PHONE)||'null');
+  localStorage.removeItem(LS_PHONE);
   var input0=document.getElementById('cPhone');
-  if(saved&&saved.phone&&input0&&!input0.value)input0.value=saved.phone;
-  if(input0)input0.addEventListener('change',function(){rememberPhone(input0.value,'rucne');});
+  if(input0&&saved&&saved.phone&&normPhone(input0.value)===normPhone(saved.phone))input0.value='';
 }catch(e){}
+(function(){
+  var b=lastCallBtn();if(!b)return;
+  b.addEventListener('click',function(){
+    if(lastCallPermDenied&&window.AndroidCallLog&&window.AndroidCallLog.openAppSettings){
+      lastCallPermDenied=false;window.AndroidCallLog.openAppSettings();return;
+    }
+    if(!window.AndroidCallLog||!window.AndroidCallLog.requestLastIncomingCall){
+      lastCallMsg('⚠️ Číslo z hovoru umí vzít jen aplikace Řidič v telefonu. Otevřete Řidiče z ikony aplikace, ne z prohlížeče.',false);return;
+    }
+    b.disabled=true;b.textContent='Hledám poslední příchozí hovor…';lastCallMsg('',true);
+    if(lastCallTimer)clearTimeout(lastCallTimer);
+    lastCallTimer=setTimeout(function(){
+      onLastCallError('Telefon neodpověděl. Zkontrolujte oprávnění Historie volání a zkuste to znovu.');
+    },10000);
+    try{window.AndroidCallLog.requestLastIncomingCall();}
+    catch(e){onLastCallError('Číslo z hovoru se nepodařilo načíst: '+(e&&e.message?e.message:e));}
+  });
+})();
 
 /* ---------- spolecne okno (sheet) ve vzhledu aplikace ---------- */
 function showSheet(html){
