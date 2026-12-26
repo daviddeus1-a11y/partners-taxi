@@ -1805,5 +1805,100 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)setT
 })();
 </script>
 
+<script>
+/* PT-ZASTAVKY 26.12.2026: po nalozeni (onboard) se Volat zakaznikovi meni na Pridat zastavku.
+   Kazda zastavka +20 Kc, pocet je videt, dvojite klepnuti je blokovane 900 ms a po dobu ukladani.
+   SMS smlouva pred jizdou obsahuje vetu o cene zastavek; konecna smlouva pocet zastavek a konecnou cenu. */
+(function(){
+'use strict';
+var STOP_PRICE=20,lastStopAt=0,stopBusy=false;
+function stopsOf(c){if(!c)return 0;var v=c.stopsCount!=null?c.stopsCount:(c.stops!=null?c.stops:c.stopCount);return Math.max(0,parseInt(v,10)||0);}
+function baseOf(c){var s=stopsOf(c),p=Number(c&&c.price)||0,b=Number(c&&c.basePrice)||0;if(b>0)return b;return s>0?Math.max(0,p-s*STOP_PRICE):p;}
+function finalOf(c){return baseOf(c)+stopsOf(c)*STOP_PRICE;}
+function byId(id){var c=(typeof contractsCache==='object'&&contractsCache)?contractsCache[id]:null;if(c&&!c.id)c.id=id;return c;}
+function refresh(){try{window.__lastFlowKey='';renderFlow();}catch(e){}try{renderContracts();}catch(e){}}
+window.ptAddStop=async function(id,btn){
+  var now=Date.now();
+  if(stopBusy||now-lastStopAt<900)return;
+  lastStopAt=now;stopBusy=true;
+  if(btn){btn.disabled=true;btn.style.opacity='.55';btn.textContent='Přidávám zastávku…';}
+  try{
+    var c=byId(id);
+    if(!c||c.status!=='onboard')return;
+    var prev={price:c.price,basePrice:c.basePrice,stops:c.stops,stopsCount:c.stopsCount,stopCount:c.stopCount,finalPrice:c.finalPrice};
+    var base=baseOf(c),stops=stopsOf(c)+1,price=base+stops*STOP_PRICE;
+    c.basePrice=base;c.stops=stops;c.stopsCount=stops;c.stopCount=stops;c.price=price;c.finalPrice=price;c.updatedAt=Date.now();
+    refresh();
+    try{
+      await updateDoc(doc(db,'contracts',id),{basePrice:base,stops:stops,stopsCount:stops,stopCount:stops,price:price,finalPrice:price,updatedAt:Date.now()});
+    }catch(e){
+      c.price=prev.price;c.basePrice=prev.basePrice;c.stops=prev.stops;c.stopsCount=prev.stopsCount;c.stopCount=prev.stopCount;c.finalPrice=prev.finalPrice;
+      refresh();alert('Zastávku se nepodařilo uložit. Zkuste to prosím znovu.');
+    }
+  }finally{
+    setTimeout(function(){stopBusy=false;refresh();},900);
+  }
+};
+var origRenderFlow=renderFlow;
+renderFlow=function(){
+  try{var a=activeOrder();if(a&&a.status==='onboard'){var c0=byId(a.id)||a;var f=finalOf(c0);if(f>0){c0.price=f;a.price=f;}}}catch(e){}
+  origRenderFlow();
+  try{
+    var a2=activeOrder();if(!a2||a2.status!=='onboard')return;
+    var c=byId(a2.id)||a2;
+    var sheet=document.getElementById('flowSheet');if(!sheet)return;
+    var stops=stopsOf(c),price=finalOf(c);
+    var priceEl=sheet.querySelector('.price');
+    if(priceEl)priceEl.textContent='Cena: '+price+' Kč · Zastávky: '+stops+(stops?' (+'+(stops*STOP_PRICE)+' Kč)':'');
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='btn btn-dark callBtn';btn.id='ptAddStopBtn';
+    btn.disabled=stopBusy;
+    btn.textContent='➕ Přidat zastávku'+(stops?' ('+stops+')':'')+' · +20 Kč';
+    btn.onclick=function(){window.ptAddStop(c.id,btn);};
+    var call=sheet.querySelector('a.callBtn,button.callBtn');
+    if(call)call.replaceWith(btn);
+    else if(!sheet.querySelector('#ptAddStopBtn'))sheet.appendChild(btn);
+  }catch(e){}
+};
+var origSms=contractSmsText;
+contractSmsText=function(c,phase){
+  var txt=origSms(c,phase),stops=stopsOf(c);
+  if(phase==='final'){
+    if(stops>0&&txt.indexOf('Zastávky:')<0){
+      txt+='\nZastávky: '+stops+' (každá 20 Kč, celkem +'+(stops*STOP_PRICE)+' Kč)\nKonečná cena včetně zastávek: '+finalOf(c)+' Kč';
+    }
+  }else if(stops===0&&txt.indexOf('každá zastávka 20 Kč')<0){
+    txt=txt.replace(/(Cena:[^\n]*\n)/,'$1Cena se mění podle počtu zastávek, každá zastávka 20 Kč.\n');
+  }
+  return txt;
+};
+var origContract=contractText;
+contractText=function(c){
+  var txt=origContract(c),stops=stopsOf(c);
+  if(stops>0&&txt.indexOf('Zastávky:')<0){
+    txt+='\nZastávky: '+stops+' (každá 20 Kč, celkem +'+(stops*STOP_PRICE)+' Kč)\nKonečná cena včetně zastávek: '+finalOf(c)+' Kč';
+  }
+  return txt;
+};
+var origFinish=finishOrder;
+finishOrder=async function(id){
+  var c=byId(id),stops=stopsOf(c);
+  if(c&&stops>0){
+    c.price=finalOf(c);c.finalPrice=c.price;
+    try{await updateDoc(doc(db,'contracts',id),{basePrice:baseOf(c),stops:stops,stopsCount:stops,stopCount:stops,price:c.price,finalPrice:c.price,updatedAt:Date.now()});}catch(e){}
+  }
+  var result=await origFinish(id);
+  c=byId(id);
+  if(c&&stopsOf(c)>0&&c.status==='done'){
+    c.price=finalOf(c);c.finalPrice=c.price;
+    c.finalContractText=contractSmsText(c,'final');
+    c.contractText=contractText(c);
+    try{await updateDoc(doc(db,'contracts',id),{basePrice:baseOf(c),stops:stopsOf(c),stopsCount:stopsOf(c),stopCount:stopsOf(c),price:c.price,finalPrice:c.price,finalContractText:c.finalContractText,contractText:c.contractText,updatedAt:Date.now()});}catch(e){}
+    refresh();
+  }
+  return result;
+};
+})();
+</script>
 </body>
 </html>
