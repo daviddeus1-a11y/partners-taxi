@@ -2023,5 +2023,77 @@ window.finishOrder=function(id){
 };
 })();
 </script>
+<script>
+/* PT-ZASTAVKY v3: konecna smlouva (JSON v localStorage, stazeni), rucni SMS se vetou o zastavkach,
+   a pojistka, aby pozadi vylozeni neprepsalo konecnou cenu vcetne zastavek zpet na zaklad. */
+(function(){
+'use strict';
+var STOP=20;
+function saved(id){try{return JSON.parse(localStorage.getItem('ptStops_'+id)||'null');}catch(e){return null;}}
+function stopsFor(id,c){var s=saved(id);if(s&&s.stops!=null)return Math.max(0,parseInt(s.stops,10)||0);return Math.max(0,parseInt(c&&(c.stopsCount!=null?c.stopsCount:c.stops),10)||0);}
+function finalFor(id,c){var s=saved(id),st=stopsFor(id,c);var base=(s&&Number(s.base)>0)?Number(s.base):Math.max(0,(Number(c&&c.price)||0)-st*STOP);return base+st*STOP;}
+function byId(id){var c=(typeof contractsCache==='object'&&contractsCache)?contractsCache[id]:null;if(c)c.id=id;return c;}
+function fixFinal(id){
+  try{
+    var c=byId(id),stops=stopsFor(id,c);
+    if(!c||stops<=0)return;
+    c.price=finalFor(id,c);
+    try{db.ref('contracts/'+id).update({price:c.price,updatedAt:Date.now()});}catch(e){}
+    var sheet=document.getElementById('flowSheet');
+    var priceEl=sheet?sheet.querySelector('.price'):null;
+    if(priceEl&&c.status==='done')priceEl.textContent='Konečná cena: '+c.price+' Kč · Zastávky: '+stops+' (+'+(stops*STOP)+' Kč)';
+    try{
+      var raw=localStorage.getItem('ptFinalContract_'+id);
+      if(raw){
+        var obj=null;try{obj=JSON.parse(raw);}catch(e){}
+        if(obj&&typeof obj.text==='string'){
+          if(obj.text.indexOf('Zastávky:')<0)obj.text+='\nZastávky: '+stops+' (každá 20 Kč, celkem +'+(stops*STOP)+' Kč)\nKonečná cena včetně zastávek: '+c.price+' Kč';
+          obj.price=c.price;obj.stopsCount=stops;
+          localStorage.setItem('ptFinalContract_'+id,JSON.stringify(obj));
+        }
+      }
+    }catch(e){}
+  }catch(e){}
+}
+if(typeof window.__ptProtoFinal==='function'){
+  var origFinal=window.__ptProtoFinal;
+  window.__ptProtoFinal=function(id,c){var r=origFinal(id,c);fixFinal(id);setTimeout(function(){fixFinal(id);},600);return r;};
+  if(window.__ptProto)__ptProto.finalContract=window.__ptProtoFinal;
+}
+var origFinish=window.finishOrder;
+window.finishOrder=function(id){
+  var r=origFinish(id);
+  [300,1200,3000,5500,9000].forEach(function(ms){setTimeout(function(){fixFinal(id);},ms);});
+  return r;
+};
+window.__ptSmsManual=function(id){
+  var c=byId(id);if(!c)return;
+  var phone=String(c.phone||'').replace(/[^+0-9]/g,'');
+  if(!phone){phone=prompt('Telefon zákazníka pro SMS smlouvu:','+420')||'';phone=phone.replace(/[^+0-9]/g,'');}
+  if(!phone)return;
+  var text='';
+  try{text=__ptProto.contractSmsText(c,'pre');}catch(e){text='Partners Taxi – smlouva o přepravě. Cena se mění podle počtu zastávek, každá zastávka 20 Kč.';}
+  try{localStorage.setItem('ptPreSms_'+id,JSON.stringify({at:Date.now(),phone:phone,text:text,manual:true}));}catch(e){}
+  location.href='sms:'+phone+'?&body='+encodeURIComponent(text);
+};
+window.__ptProtoDownload=function(id){
+  var c=byId(id);if(!c)return;
+  var stops=stopsFor(id,c);
+  if(stops>0)c.price=finalFor(id,c);
+  var text='';
+  try{
+    var raw=localStorage.getItem('ptFinalContract_'+id);
+    if(raw){var obj=JSON.parse(raw);if(obj&&obj.text)text=obj.text;}
+  }catch(e){}
+  if(!text||text.indexOf('Zastávky:')<0&&stops>0){
+    try{text=__ptProto.contractSmsText(c,'final');}catch(e){text=text||'';}
+  }
+  var blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='smlouva-'+(c.orderCode||id)+'.txt';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+};
+})();
+</script>
 </body>
 </html>
