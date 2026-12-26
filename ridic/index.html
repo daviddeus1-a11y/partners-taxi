@@ -2234,5 +2234,37 @@ try{new MutationObserver(decoratePreSheet).observe(document.body,{childList:true
 setInterval(decoratePreSheet,1500);
 })();
 </script>
+<script>
+/* PT-ZASTAVKY v6: mistni cena 80 Kc i v SMS smlouve a listu pred jizdou, kdyz ji webova objednavka nema v DB. */
+(function(){
+'use strict';
+function isLocal(c){return c&&/varnsdorf/i.test(String(c.from||''))&&/varnsdorf/i.test(String(c.to||''));}
+function ensurePrice(c){
+  if(c&&!(Number(c.price)>0)&&isLocal(c)){
+    c.price=80;
+    if(c.id){try{db.ref('contracts/'+c.id).update({price:80,updatedAt:Date.now()});}catch(e){}}
+  }
+  return c;
+}
+if(window.__ptProto&&typeof __ptProto.contractSmsText==='function'){
+  var origSms=__ptProto.contractSmsText;
+  __ptProto.contractSmsText=function(c,phase){ensurePrice(c);return origSms(c,phase);};
+}
+function decorate(){
+  try{
+    var a=activeOrder();
+    if(a&&a.c){var c=(contractsCache&&contractsCache[a.id])||a.c;c.id=a.id;ensurePrice(c);}
+    var sheet=document.getElementById('flowSheet');if(!sheet)return;
+    var priceEl=sheet.querySelector('.price');if(!priceEl)return;
+    if(sheet.textContent.indexOf('Smlouva před jízdou')>=0&&/^Konečná cena:\s*(Kč)?$/.test(priceEl.textContent.trim())&&a&&a.c&&isLocal(a.c)){
+      priceEl.textContent='Konečná cena: 80 Kč';
+    }
+    if(priceEl.textContent.trim()==='cena neuvedena'&&a&&a.c&&isLocal(a.c))priceEl.textContent='Cena: 80 Kč';
+  }catch(e){}
+}
+try{new MutationObserver(decorate).observe(document.body,{childList:true,subtree:true});}catch(e){}
+setInterval(decorate,1500);
+})();
+</script>
 </body>
 </html>
