@@ -2095,5 +2095,52 @@ window.__ptProtoDownload=function(id){
 };
 })();
 </script>
+<script>
+/* PT-ZASTAVKY v4: ulozena konecna smlouva jako platny JSON se zastavkami, tisk se zastavkami,
+   rucni SMS zachovava navratovy stav a zakaz po vylozeni. */
+(function(){
+'use strict';
+var STOP=20;
+function saved(id){try{return JSON.parse(localStorage.getItem('ptStops_'+id)||'null');}catch(e){return null;}}
+function stopsFor(id,c){var s=saved(id);if(s&&s.stops!=null)return Math.max(0,parseInt(s.stops,10)||0);return Math.max(0,parseInt(c&&(c.stopsCount!=null?c.stopsCount:c.stops),10)||0);}
+function finalFor(id,c){var s=saved(id),st=stopsFor(id,c);var base=(s&&Number(s.base)>0)?Number(s.base):Math.max(0,(Number(c&&c.price)||0)-st*STOP);return base+st*STOP;}
+function byId(id){var c=(typeof contractsCache==='object'&&contractsCache)?contractsCache[id]:null;if(c)c.id=id;return c;}
+function repairFinal(id){
+  try{
+    var c=byId(id),stops=stopsFor(id,c);
+    if(!c||stops<=0)return;
+    c.price=finalFor(id,c);
+    var text='';
+    try{text=__ptProto.contractSmsText(c,'final');}catch(e){}
+    if(text){
+      try{localStorage.setItem('ptFinalContract_'+id,JSON.stringify({generatedAt:Date.now(),text:text,orderCode:c.orderCode||'',price:c.price,stopsCount:stops}));}catch(e){}
+    }
+  }catch(e){}
+}
+if(typeof window.__ptProtoFinal==='function'){
+  var origFinal=window.__ptProtoFinal;
+  window.__ptProtoFinal=function(id,c){var r=origFinal(id,c);repairFinal(id);setTimeout(function(){repairFinal(id);},800);return r;};
+  if(window.__ptProto)__ptProto.finalContract=window.__ptProtoFinal;
+}
+if(typeof window.printContract==='function'){
+  var origPrint=window.printContract;
+  window.printContract=function(id){
+    var c=byId(id),stops=stopsFor(id,c);
+    if(!c||stops<=0)return origPrint(id);
+    c.price=finalFor(id,c);
+    var oldNote=c.note;
+    c.note=((oldNote||'')+' Zastávky: '+stops+' (každá 20 Kč, celkem +'+(stops*STOP)+' Kč). Konečná cena včetně zastávek: '+c.price+' Kč.').trim();
+    try{return origPrint(id);}finally{c.note=oldNote;}
+  };
+}
+var origManual=window.__ptSmsManual;
+window.__ptSmsManual=function(id){
+  var c=byId(id);
+  if(c&&c.status==='done'){alert('Zákazník už byl vyložen, SMS smlouva se znovu neposílá.');return;}
+  try{localStorage.setItem('ptReturnState',JSON.stringify({id:id,step:'preSms',at:Date.now()}));}catch(e){}
+  return origManual(id);
+};
+})();
+</script>
 </body>
 </html>
