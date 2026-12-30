@@ -114,7 +114,7 @@ function loadState(){db.ref('driver_status').on('value',function(s){renderState(
 function setState(online){if(!currentUser)return;var now=Date.now();var data={online:online,isOnline:online,lastSeen:now,updatedAt:now,reason:'',reasonLabel:''};Promise.all([db.ref('driver_status').set(data),db.ref('driver_online').set(online),db.ref('presence/driver').set({isOnline:online,lastSeen:now,heartbeat:now})]).then(function(){msg('stateMsg',online?'Jsi ONLINE.':'Jsi OFFLINE.',true);}).catch(function(e){msg('stateMsg','Stav se nepodařilo uložit: '+e.message,false);});}
 document.getElementById('stateToggleBtn').addEventListener('click',function(){unlockSound();if(currentOnline){stopSiren();releaseWakeLock();setState(false);}else{requestWakeLock();setState(true);}});
 
-setInterval(function(){if(!currentUser||currentOnline===null)return;var now=Date.now();db.ref('driver_status').update({lastSeen:now,updatedAt:now}).catch(function(){});db.ref('presence/driver').update({lastSeen:now,heartbeat:now}).catch(function(){});},60000);
+setInterval(function(){if(!currentUser||currentOnline===null)return;var now=Date.now();db.ref('driver_status').update({lastSeen:now,updatedAt:now}).catch(function(){});db.ref('presence/driver').update({lastSeen:now,heartbeat:now}).catch(function(){});},20000);
 function unlockSound(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}}
 function beep(){unlockSound();if(!audioCtx)return;[0,0.35,0.7].forEach(function(delay){var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=784;g.gain.value=0.10;o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+0.25);});}
 function updateWakeText(t){var e=$('wakeText');if(e)e.textContent=t;}function requestWakeLock(){wakeLockWanted=true;if(!('wakeLock' in navigator)){updateWakeText('⚠️ Tento prohlížeč WakeLock nepodporuje. Nech aplikaci otevřenou a vypni úsporu baterie podle návodu.');return;}if(wakeLock||wakeLockRequesting||document.visibilityState!=='visible')return;wakeLockRequesting=true;navigator.wakeLock.request('screen').then(function(lock){wakeLockRequesting=false;if(!wakeLockWanted){lock.release();return;}wakeLock=lock;updateWakeText('🔆 WakeLock je aktivní: obrazovka se po celou dobu ONLINE nebude uspávat.');lock.addEventListener('release',function(){if(wakeLock===lock)wakeLock=null;if(wakeLockWanted){updateWakeText('WakeLock byl uvolněn, automaticky ho obnovuji…');setTimeout(function(){if(wakeLockWanted&&document.visibilityState==='visible')requestWakeLock();},1000);}});}).catch(function(e){wakeLockRequesting=false;updateWakeText('⚠️ WakeLock se nepodařilo zapnout ('+(e&&e.message?e.message:e)+'). Nech aplikaci otevřenou a zkontroluj úsporu baterie podle návodu.');});}function releaseWakeLock(){wakeLockWanted=false;if(wakeLock){var l=wakeLock;wakeLock=null;try{l.release();}catch(e){}}updateWakeText('WakeLock je vypnutý. Zapne se automaticky při ONLINE.');}var sirenGeneration=0;
@@ -492,7 +492,7 @@ function ready(){
 }
 function checkDue(){
   if(sending||!ready())return;
-  if(Date.now()-lastTry<60000)return;
+  if(Date.now()-lastTry<20000)return;
   var today=dayKey(new Date()),from=null;
   try{from=localStorage.getItem(LS_FROM);}catch(e){}
   if(!from){from=addDays(today,-1);try{localStorage.setItem(LS_FROM,from);}catch(e){}}
@@ -915,7 +915,7 @@ function gpsPick(cb){
   navigator.geolocation.getCurrentPosition(
     function(pos){clearTimeout(gt);withAddr(pos.coords.latitude,pos.coords.longitude);},
     function(){clearTimeout(gt);if(ll&&typeof ll.lat==='number')withAddr(ll.lat,ll.lng);else finish(null);},
-    {enableHighAccuracy:true,timeout:3000,maximumAge:60000});
+    {enableHighAccuracy:true,timeout:3000,maximumAge:20000});
 }
 window.loadedOrder=function(id){
   var c=window.contractsCache?contractsCache[id]:null;
@@ -1003,9 +1003,9 @@ if(window.couponsCache)delete couponsCache[code];
 if(window.contractsCache)delete contractsCache[key];
 if(typeof renderCoupons==='function')renderCoupons();
 },function(){
-delete promoDeleting[code];promoDeleteRetryAt[code]=Date.now()+60000;
+delete promoDeleting[code];promoDeleteRetryAt[code]=Date.now()+20000;
 });
-}catch(e){delete promoDeleting[code];promoDeleteRetryAt[code]=Date.now()+60000;}
+}catch(e){delete promoDeleting[code];promoDeleteRetryAt[code]=Date.now()+20000;}
 }
 function applyPromoExpiry(){
   if(!window.couponsCache)return;
