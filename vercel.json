@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    { "source": "/smlouvy-ridic", "destination": "/ridic/", "permanent": false },
+    { "source": "/smlouvy-ridic/", "destination": "/ridic/", "permanent": false },
+    { "source": "/prehled", "destination": "/", "permanent": false },
+    { "source": "/prehled/", "destination": "/", "permanent": false },
+    { "source": "/obchodni-podminky", "destination": "/#kupony", "permanent": false },
+    { "source": "/obchodni-podminky/", "destination": "/#kupony", "permanent": false }
+  ]
+}
